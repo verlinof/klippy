@@ -8,19 +8,19 @@
     <path
         android:fillColor="#1D222B"
         android:strokeColor="#2F3644"
-        android:strokeWidth="1.2"
-        android:pathData="M34,26h40c4.42,0 8,3.58 8,8v40c0,4.42 -3.58,8 -8,8h-40c-4.42,0 -8,-3.58 -8,-8v-40c0,-4.42 3.58,-8 8,-8z" />
+        android:strokeWidth="1.6"
+        android:pathData="M37,23h34c7.73,0 14,6.27 14,14v34c0,7.73 -6.27,14 -14,14h-34c-7.73,0 -14,-6.27 -14,-14v-34c0,-7.73 6.27,-14 14,-14z" />
     <!-- Primary off-white vertical stem (ledger spine / K stem) -->
     <path
         android:strokeColor="#F2F4F7"
-        android:strokeWidth="7.5"
+        android:strokeWidth="8.4"
         android:strokeLineCap="round"
-        android:pathData="M42,38 L42,70" />
+        android:pathData="M40,36 L40,72" />
     <!-- Cobalt geometric clip-chevron (modern K / folded transaction clip) -->
     <path
         android:strokeColor="#5294FF"
-        android:strokeWidth="7.5"
+        android:strokeWidth="8.4"
         android:strokeLineCap="round"
         android:strokeLineJoin="round"
-        android:pathData="M67,38 L52,54 L67,70" />
+        android:pathData="M68,36 L52,54 L68,72" />
 </vector>

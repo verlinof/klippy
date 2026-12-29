@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sqflite/sqflite.dart';
 
+import '../core/database/backup_service.dart';
 import '../core/database/preferences_store.dart';
 import '../features/categories/data/category_repository.dart';
 import '../features/categories/domain/category.dart';
@@ -34,6 +35,10 @@ final databaseProvider = Provider<Database>((ref) {
 
 final preferencesStoreProvider = Provider<PreferencesStore>((ref) {
   return PreferencesStore(ref.watch(databaseProvider));
+});
+
+final backupServiceProvider = Provider<BackupService>((ref) {
+  return BackupService(ref.watch(databaseProvider));
 });
 
 final walletRepositoryProvider = Provider<WalletRepository>((ref) {

@@ -8,6 +8,7 @@ import '../../../core/utils/date_formatter.dart';
 import '../../../core/widgets/amount_text.dart';
 import '../../../core/widgets/category_icon.dart';
 import '../../../core/widgets/empty_state.dart';
+import '../../../core/widgets/klippy_logo.dart';
 import '../../../core/widgets/section_header.dart';
 import '../domain/transaction_filter.dart';
 import '../domain/transaction_item.dart';
@@ -55,6 +56,8 @@ class HomeScreen extends ConsumerWidget {
                 sliver: SliverToBoxAdapter(
                   child: Row(
                     children: [
+                      const KlippyLogo(size: 26),
+                      const SizedBox(width: 9),
                       Text(
                         'Klippy',
                         style: textTheme.headlineSmall?.copyWith(

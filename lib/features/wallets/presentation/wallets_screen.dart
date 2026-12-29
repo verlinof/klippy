@@ -8,6 +8,7 @@ import '../../../core/widgets/category_icon.dart';
 import '../../../core/widgets/section_header.dart';
 import '../../categories/presentation/categories_screen.dart';
 import '../domain/wallet.dart';
+import 'backup_screen.dart';
 import 'wallet_form_sheet.dart';
 
 /// Dompet (Wallets & Settings) tab with wallet management, archived section,
@@ -206,36 +207,78 @@ class _WalletsScreenState extends ConsumerState<WalletsScreen> {
                 side: const BorderSide(color: AppColors.border),
               ),
               clipBehavior: Clip.antiAlias,
-              child: ListTile(
-                leading: CategoryIcon.badge(
-                  'other',
-                  size: 36,
-                  iconSize: 18,
-                  backgroundColor: AppColors.accentSoft,
-                  iconColor: AppColors.accent,
-                  borderColor: AppColors.accent.withValues(alpha: 0.25),
-                ),
-                title: Text(
-                  'Kategori & kata kunci',
-                  style: textTheme.bodyMedium?.copyWith(
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-                subtitle: Text(
-                  'Kelola kategori otomatis saat scan mutasi',
-                  style: textTheme.bodySmall,
-                ),
-                trailing: const Icon(
-                  Icons.chevron_right_rounded,
-                  color: AppColors.textSecondary,
-                ),
-                onTap: () {
-                  Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => const CategoriesScreen(),
+              child: Column(
+                children: [
+                  ListTile(
+                    leading: CategoryIcon.badge(
+                      'other',
+                      size: 36,
+                      iconSize: 18,
+                      backgroundColor: AppColors.accentSoft,
+                      iconColor: AppColors.accent,
+                      borderColor: AppColors.accent.withValues(alpha: 0.25),
                     ),
-                  );
-                },
+                    title: Text(
+                      'Kategori & kata kunci',
+                      style: textTheme.bodyMedium?.copyWith(
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                    subtitle: Text(
+                      'Kelola kategori otomatis saat scan mutasi',
+                      style: textTheme.bodySmall,
+                    ),
+                    trailing: const Icon(
+                      Icons.chevron_right_rounded,
+                      color: AppColors.textSecondary,
+                    ),
+                    onTap: () {
+                      Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => const CategoriesScreen(),
+                        ),
+                      );
+                    },
+                  ),
+                  const Divider(height: 1, indent: 64, color: AppColors.border),
+                  ListTile(
+                    leading: Container(
+                      width: 36,
+                      height: 36,
+                      decoration: BoxDecoration(
+                        color: AppColors.elevated,
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: AppColors.border),
+                      ),
+                      child: const Icon(
+                        Icons.backup_outlined,
+                        size: 18,
+                        color: AppColors.textPrimary,
+                      ),
+                    ),
+                    title: Text(
+                      'Backup & pulihkan data',
+                      style: textTheme.bodyMedium?.copyWith(
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                    subtitle: Text(
+                      'Ekspor atau impor seluruh data SQLite (JSON)',
+                      style: textTheme.bodySmall,
+                    ),
+                    trailing: const Icon(
+                      Icons.chevron_right_rounded,
+                      color: AppColors.textSecondary,
+                    ),
+                    onTap: () {
+                      Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => const BackupScreen(),
+                        ),
+                      );
+                    },
+                  ),
+                ],
               ),
             ),
             const SizedBox(height: 24),

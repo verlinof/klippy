@@ -7,6 +7,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/utils/currency_formatter.dart';
 import '../../../core/widgets/category_icon.dart';
+import '../../../core/widgets/klippy_logo.dart';
 
 /// Clean Graphite first-run screen shown when no wallets exist yet.
 class FirstWalletScreen extends ConsumerStatefulWidget {
@@ -85,24 +86,9 @@ class _FirstWalletScreenState extends ConsumerState<FirstWalletScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Align(
+                  const Align(
                     alignment: Alignment.centerLeft,
-                    child: Container(
-                      width: 48,
-                      height: 48,
-                      decoration: BoxDecoration(
-                        color: AppColors.accentSoft,
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(
-                          color: AppColors.accent.withValues(alpha: 0.35),
-                        ),
-                      ),
-                      child: const Icon(
-                        Icons.account_balance_wallet_outlined,
-                        color: AppColors.accent,
-                        size: 24,
-                      ),
-                    ),
+                    child: KlippyLogo(size: 52),
                   ),
                   const SizedBox(height: 18),
                   Text(
