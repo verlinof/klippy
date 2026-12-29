@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Subtle inner graphite card plate for crisp depth on dark/light launchers -->
+    <path
+        android:fillColor="#1D222B"
+        android:strokeColor="#2F3644"
+        android:strokeWidth="1.2"
+        android:pathData="M34,26h40c4.42,0 8,3.58 8,8v40c0,4.42 -3.58,8 -8,8h-40c-4.42,0 -8,-3.58 -8,-8v-40c0,-4.42 3.58,-8 8,-8z" />
+    <!-- Primary off-white vertical stem (ledger spine / K stem) -->
+    <path
+        android:strokeColor="#F2F4F7"
+        android:strokeWidth="7.5"
+        android:strokeLineCap="round"
+        android:pathData="M42,38 L42,70" />
+    <!-- Cobalt geometric clip-chevron (modern K / folded transaction clip) -->
+    <path
+        android:strokeColor="#5294FF"
+        android:strokeWidth="7.5"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M67,38 L52,54 L67,70" />
+</vector>
