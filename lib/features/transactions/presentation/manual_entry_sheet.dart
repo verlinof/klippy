@@ -12,8 +12,8 @@ import '../../categories/presentation/category_form_dialog.dart';
 import '../../wallets/domain/wallet.dart';
 import '../domain/transaction_item.dart';
 
-/// Fast manual transaction entry & edit bottom sheet supporting `Pengeluaran`,
-/// `Pemasukan`, and `Transfer`.
+/// Fast Obsidian-neutral manual entry & edit bottom sheet supporting
+/// `Pengeluaran`, `Pemasukan`, and `Transfer` with a pinned bottom save action.
 class ManualEntrySheet extends ConsumerStatefulWidget {
   const ManualEntrySheet({
     super.key,
@@ -113,11 +113,7 @@ class _ManualEntrySheetState extends ConsumerState<ManualEntrySheet> {
       _type = nextType;
       _titleError = null;
       _toWalletError = null;
-      if (nextType == 'transfer') {
-        _categoryId = null;
-      } else {
-        _categoryId = null;
-      }
+      _categoryId = null;
     });
   }
 
@@ -291,7 +287,7 @@ class _ManualEntrySheetState extends ConsumerState<ManualEntrySheet> {
     final walletsAsync = ref.watch(allWalletsProvider);
     final categoriesAsync = ref.watch(categoriesProvider);
 
-    final allWallets = walletsAsync.asData?.value ?? const [];
+    final allWallets = walletsAsync.value ?? const [];
     final availableWallets = allWallets.where((w) {
       if (!w.isArchived) return true;
       return w.id == widget.existing?.walletId ||
@@ -306,7 +302,7 @@ class _ManualEntrySheetState extends ConsumerState<ManualEntrySheet> {
       }
     }
 
-    final categories = (categoriesAsync.asData?.value ?? const [])
+    final categories = (categoriesAsync.value ?? const [])
         .where((c) => c.type == _type)
         .toList();
     if (_type != 'transfer' &&
@@ -321,277 +317,330 @@ class _ManualEntrySheetState extends ConsumerState<ManualEntrySheet> {
 
     final viewInsets = MediaQuery.viewInsetsOf(context);
     final isTransfer = _type == 'transfer';
+    final amountAccent = _type == 'income'
+        ? AppColors.inflow
+        : _type == 'transfer'
+            ? AppColors.accent
+            : AppColors.textPrimary;
 
-    return SafeArea(
-      top: false,
-      child: Padding(
-        padding: EdgeInsets.only(bottom: viewInsets.bottom),
-        child: ConstrainedBox(
-          constraints: BoxConstraints(
-            maxHeight: MediaQuery.sizeOf(context).height * 0.9,
-          ),
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 20),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        _isEditing ? 'Edit transaksi' : 'Input manual',
-                        style: textTheme.titleLarge,
+    InputDecoration sheetFieldDecoration({
+      required String hintText,
+      String? errorText,
+      Widget? prefixIcon,
+      String? prefixText,
+      TextStyle? prefixStyle,
+      EdgeInsetsGeometry? contentPadding,
+    }) {
+      return InputDecoration(
+        filled: true,
+        fillColor: AppColors.elevated,
+        hintText: hintText,
+        errorText: errorText,
+        prefixIcon: prefixIcon,
+        prefixText: prefixText,
+        prefixStyle: prefixStyle,
+        contentPadding: contentPadding ??
+            const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: BorderSide.none,
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: BorderSide.none,
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: AppColors.accent, width: 1.5),
+        ),
+        errorBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: AppColors.danger),
+        ),
+        focusedErrorBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: AppColors.danger, width: 1.5),
+        ),
+      );
+    }
+
+    return Padding(
+      padding: EdgeInsets.only(bottom: viewInsets.bottom),
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.sizeOf(context).height * 0.9,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 0, 12, 12),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      _isEditing ? 'Edit transaksi' : 'Input manual',
+                      style: textTheme.titleLarge,
+                    ),
+                  ),
+                  if (_isEditing && !widget.returnDraftOnly)
+                    IconButton(
+                      tooltip: 'Hapus transaksi',
+                      onPressed: _isSaving ? null : _deleteExisting,
+                      style: IconButton.styleFrom(
+                        minimumSize: const Size(44, 44),
+                      ),
+                      icon: const Icon(
+                        Icons.delete_outline,
+                        color: AppColors.danger,
+                        size: 21,
                       ),
                     ),
-                    if (_isEditing && !widget.returnDraftOnly)
-                      IconButton(
-                        tooltip: 'Hapus transaksi',
-                        onPressed: _isSaving ? null : _deleteExisting,
-                        icon: const Icon(
-                          Icons.delete_outline,
-                          color: AppColors.danger,
-                          size: 21,
-                        ),
-                      ),
-                  ],
-                ),
-                const SizedBox(height: 14),
-                _TypeSegmentedSelector(
-                  value: _type,
-                  onChanged: _onTypeChanged,
-                ),
-                const SizedBox(height: 16),
-                Text(
-                  'Nominal',
-                  style: textTheme.labelMedium,
-                ),
-                const SizedBox(height: 6),
-                TextField(
-                  controller: _amountController,
-                  keyboardType: TextInputType.number,
-                  inputFormatters: [_RupiahInputFormatter()],
-                  autofocus: !_isEditing,
-                  style: AppTypography.tabularFigures(
-                    textTheme.headlineSmall!.copyWith(
-                      color: _type == 'income'
-                          ? AppColors.inflow
-                          : AppColors.textPrimary,
-                    ),
-                  ),
-                  onChanged: (_) {
-                    if (_amountError != null) {
-                      setState(() => _amountError = null);
-                    }
-                  },
-                  decoration: InputDecoration(
-                    prefixText: 'Rp ',
-                    prefixStyle: AppTypography.tabularFigures(
-                      textTheme.headlineSmall!.copyWith(
-                        color: AppColors.textSecondary,
-                      ),
-                    ),
-                    hintText: '0',
-                    errorText: _amountError,
-                  ),
-                ),
-                const SizedBox(height: 14),
-                Text(
-                  isTransfer ? 'Judul (opsional)' : 'Judul / merchant',
-                  style: textTheme.labelMedium,
-                ),
-                const SizedBox(height: 6),
-                TextField(
-                  controller: _titleController,
-                  textInputAction: TextInputAction.next,
-                  textCapitalization: TextCapitalization.sentences,
-                  onChanged: (_) {
-                    if (_titleError != null) {
-                      setState(() => _titleError = null);
-                    }
-                  },
-                  decoration: InputDecoration(
-                    hintText: isTransfer
-                        ? 'Transfer antar dompet'
-                        : 'Contoh: Kopi Kenangan, PLN, Gaji',
-                    errorText: _titleError,
-                  ),
-                ),
-                const SizedBox(height: 14),
-                Text(
-                  isTransfer ? 'Dari dompet' : 'Dompet',
-                  style: textTheme.labelMedium,
-                ),
-                const SizedBox(height: 6),
-                _WalletDropdownField(
-                  value: availableWallets.any((w) => w.id == _walletId)
-                      ? _walletId
-                      : null,
-                  hint: 'Pilih dompet',
-                  wallets: availableWallets,
-                  errorText: _walletError,
-                  onChanged: (value) {
-                    setState(() {
-                      _walletId = value;
-                      _walletError = null;
-                      if (_toWalletError != null && value != _toWalletId) {
-                        _toWalletError = null;
-                      }
-                    });
-                  },
-                ),
-                if (isTransfer) ...[
-                  const SizedBox(height: 14),
-                  Text(
-                    'Ke dompet',
-                    style: textTheme.labelMedium,
-                  ),
-                  const SizedBox(height: 6),
-                  _WalletDropdownField(
-                    value: availableWallets.any((w) => w.id == _toWalletId)
-                        ? _toWalletId
-                        : null,
-                    hint: 'Pilih dompet tujuan',
-                    wallets: availableWallets,
-                    errorText: _toWalletError,
-                    onChanged: (value) {
-                      setState(() {
-                        _toWalletId = value;
-                        _toWalletError = null;
-                      });
-                    },
-                  ),
                 ],
-                if (!isTransfer) ...[
-                  const SizedBox(height: 14),
-                  Text(
-                    'Kategori',
-                    style: textTheme.labelMedium,
-                  ),
-                  const SizedBox(height: 8),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      for (final category in categories)
-                        ChoiceChip(
-                          selected: category.id == _categoryId,
-                          avatar: Icon(
-                            CategoryIcon.resolve(category.iconKey),
-                            size: 16,
-                            color: category.id == _categoryId
-                                ? AppColors.accent
-                                : AppColors.textSecondary,
+              ),
+            ),
+            Flexible(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _TypeSegmentedSelector(
+                      value: _type,
+                      onChanged: _onTypeChanged,
+                    ),
+                    const SizedBox(height: 18),
+                    Text('Nominal', style: textTheme.labelMedium),
+                    const SizedBox(height: 6),
+                    TextField(
+                      controller: _amountController,
+                      keyboardType: TextInputType.number,
+                      inputFormatters: [_RupiahInputFormatter()],
+                      autofocus: !_isEditing,
+                      style: AppTypography.tabularFigures(
+                        textTheme.displaySmall!.copyWith(
+                          fontSize: 30,
+                          letterSpacing: -0.6,
+                          color: amountAccent,
+                        ),
+                      ),
+                      onChanged: (_) {
+                        if (_amountError != null) {
+                          setState(() => _amountError = null);
+                        }
+                      },
+                      decoration: sheetFieldDecoration(
+                        hintText: '0',
+                        errorText: _amountError,
+                        prefixText: 'Rp ',
+                        prefixStyle: AppTypography.tabularFigures(
+                          textTheme.headlineSmall!.copyWith(
+                            color: AppColors.textSecondary,
                           ),
-                          label: Text(category.name),
-                          selectedColor: AppColors.accentSoft,
-                          side: BorderSide(
-                            color: category.id == _categoryId
-                                ? AppColors.accent
-                                : AppColors.border,
-                          ),
-                          labelStyle: textTheme.labelMedium?.copyWith(
-                            color: category.id == _categoryId
-                                ? AppColors.accent
-                                : AppColors.textPrimary,
-                            fontWeight: category.id == _categoryId
-                                ? FontWeight.w600
-                                : FontWeight.w500,
-                          ),
-                          onSelected: (_) {
-                            setState(() => _categoryId = category.id);
-                          },
                         ),
-                      ActionChip(
-                        avatar: const Icon(
-                          Icons.add_rounded,
-                          size: 16,
-                          color: AppColors.accent,
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 16,
                         ),
-                        label: const Text('Kategori baru'),
-                        backgroundColor: AppColors.accentSoft,
-                        side: BorderSide(
-                          color: AppColors.accent.withValues(alpha: 0.45),
-                        ),
-                        labelStyle: textTheme.labelMedium?.copyWith(
-                          color: AppColors.accent,
-                          fontWeight: FontWeight.w600,
-                        ),
-                        onPressed: () async {
-                          final created = await showCategoryFormDialog(
-                            context,
-                            ref,
-                            type: _type,
-                          );
-                          if (created != null && mounted) {
-                            setState(() => _categoryId = created.id);
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    Text(
+                      isTransfer ? 'Judul (opsional)' : 'Judul / merchant',
+                      style: textTheme.labelMedium,
+                    ),
+                    const SizedBox(height: 6),
+                    TextField(
+                      controller: _titleController,
+                      textInputAction: TextInputAction.next,
+                      textCapitalization: TextCapitalization.sentences,
+                      onChanged: (_) {
+                        if (_titleError != null) {
+                          setState(() => _titleError = null);
+                        }
+                      },
+                      decoration: sheetFieldDecoration(
+                        hintText: isTransfer
+                            ? 'Transfer antar dompet'
+                            : 'Contoh: Kopi Kenangan, PLN, Gaji',
+                        errorText: _titleError,
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    Text(
+                      isTransfer ? 'Dari dompet' : 'Dompet',
+                      style: textTheme.labelMedium,
+                    ),
+                    const SizedBox(height: 6),
+                    _WalletDropdownField(
+                      value: availableWallets.any((w) => w.id == _walletId)
+                          ? _walletId
+                          : null,
+                      hint: 'Pilih dompet',
+                      wallets: availableWallets,
+                      errorText: _walletError,
+                      decoration: sheetFieldDecoration(
+                        hintText: 'Pilih dompet',
+                        errorText: _walletError,
+                      ),
+                      onChanged: (value) {
+                        setState(() {
+                          _walletId = value;
+                          _walletError = null;
+                          if (_toWalletError != null && value != _toWalletId) {
+                            _toWalletError = null;
                           }
+                        });
+                      },
+                    ),
+                    if (isTransfer) ...[
+                      const SizedBox(height: 16),
+                      Text('Ke dompet', style: textTheme.labelMedium),
+                      const SizedBox(height: 6),
+                      _WalletDropdownField(
+                        value: availableWallets.any((w) => w.id == _toWalletId)
+                            ? _toWalletId
+                            : null,
+                        hint: 'Pilih dompet tujuan',
+                        wallets: availableWallets,
+                        errorText: _toWalletError,
+                        decoration: sheetFieldDecoration(
+                          hintText: 'Pilih dompet tujuan',
+                          errorText: _toWalletError,
+                        ),
+                        onChanged: (value) {
+                          setState(() {
+                            _toWalletId = value;
+                            _toWalletError = null;
+                          });
                         },
                       ),
                     ],
-                  ),
-                ],
-                const SizedBox(height: 14),
-                Text(
-                  'Tanggal',
-                  style: textTheme.labelMedium,
-                ),
-                const SizedBox(height: 6),
-                InkWell(
-                  onTap: _pickDate,
-                  borderRadius: BorderRadius.circular(10),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 13,
-                    ),
-                    decoration: BoxDecoration(
-                      color: AppColors.elevated,
-                      borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: AppColors.border),
-                    ),
-                    child: Row(
-                      children: [
-                        const Icon(
-                          Icons.calendar_today_outlined,
-                          size: 18,
-                          color: AppColors.textSecondary,
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Text(
-                            DateFormatter.fullDate(_occurredAt),
-                            style: AppTypography.tabularFigures(
-                              textTheme.bodyMedium!,
+                    if (!isTransfer) ...[
+                      const SizedBox(height: 16),
+                      Text('Kategori', style: textTheme.labelMedium),
+                      const SizedBox(height: 8),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          for (final category in categories)
+                            ChoiceChip(
+                              selected: category.id == _categoryId,
+                              avatar: Icon(
+                                CategoryIcon.resolve(category.iconKey),
+                                size: 16,
+                                color: category.id == _categoryId
+                                    ? AppColors.accent
+                                    : AppColors.textSecondary,
+                              ),
+                              label: Text(category.name),
+                              backgroundColor: AppColors.elevated,
+                              selectedColor: AppColors.accentSoft,
+                              side: BorderSide.none,
+                              labelStyle: textTheme.labelMedium?.copyWith(
+                                color: category.id == _categoryId
+                                    ? AppColors.accent
+                                    : AppColors.textPrimary,
+                                fontWeight: category.id == _categoryId
+                                    ? FontWeight.w600
+                                    : FontWeight.w500,
+                              ),
+                              onSelected: (_) {
+                                setState(() => _categoryId = category.id);
+                              },
                             ),
+                          ActionChip(
+                            avatar: const Icon(
+                              Icons.add_outlined,
+                              size: 16,
+                              color: AppColors.accent,
+                            ),
+                            label: const Text('Kategori baru'),
+                            backgroundColor: AppColors.elevated,
+                            side: BorderSide.none,
+                            labelStyle: textTheme.labelMedium?.copyWith(
+                              color: AppColors.accent,
+                              fontWeight: FontWeight.w600,
+                            ),
+                            onPressed: () async {
+                              final created = await showCategoryFormDialog(
+                                context,
+                                ref,
+                                type: _type,
+                              );
+                              if (created != null && mounted) {
+                                setState(() => _categoryId = created.id);
+                              }
+                            },
+                          ),
+                        ],
+                      ),
+                    ],
+                    const SizedBox(height: 16),
+                    Text('Tanggal', style: textTheme.labelMedium),
+                    const SizedBox(height: 6),
+                    Material(
+                      color: AppColors.elevated,
+                      borderRadius: BorderRadius.circular(12),
+                      clipBehavior: Clip.antiAlias,
+                      child: InkWell(
+                        onTap: _pickDate,
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 14,
+                          ),
+                          child: Row(
+                            children: [
+                              const Icon(
+                                Icons.calendar_today_outlined,
+                                size: 18,
+                                color: AppColors.textSecondary,
+                              ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Text(
+                                  DateFormatter.fullDate(_occurredAt),
+                                  style: AppTypography.tabularFigures(
+                                    textTheme.bodyMedium!,
+                                  ),
+                                ),
+                              ),
+                              const Icon(
+                                Icons.keyboard_arrow_down_outlined,
+                                size: 20,
+                                color: AppColors.textSecondary,
+                              ),
+                            ],
                           ),
                         ),
-                        const Icon(
-                          Icons.keyboard_arrow_down_rounded,
-                          size: 20,
-                          color: AppColors.textSecondary,
-                        ),
-                      ],
+                      ),
                     ),
-                  ),
+                    const SizedBox(height: 16),
+                    Text('Catatan (opsional)', style: textTheme.labelMedium),
+                    const SizedBox(height: 6),
+                    TextField(
+                      controller: _noteController,
+                      textCapitalization: TextCapitalization.sentences,
+                      minLines: 1,
+                      maxLines: 3,
+                      decoration: sheetFieldDecoration(
+                        hintText: 'Tambahkan keterangan singkat',
+                      ),
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 14),
-                Text(
-                  'Catatan (opsional)',
-                  style: textTheme.labelMedium,
-                ),
-                const SizedBox(height: 6),
-                TextField(
-                  controller: _noteController,
-                  textCapitalization: TextCapitalization.sentences,
-                  minLines: 1,
-                  maxLines: 3,
-                  decoration: const InputDecoration(
-                    hintText: 'Tambahkan keterangan singkat',
-                  ),
-                ),
-                const SizedBox(height: 20),
-                FilledButton(
+              ),
+            ),
+            const Divider(height: 1, color: AppColors.border),
+            SafeArea(
+              top: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(20, 12, 20, 14),
+                child: FilledButton(
                   onPressed: _isSaving ? null : _submit,
                   child: Text(
                     _isSaving
@@ -603,9 +652,9 @@ class _ManualEntrySheetState extends ConsumerState<ManualEntrySheet> {
                                 : 'Simpan transaksi',
                   ),
                 ),
-              ],
+              ),
             ),
-          ),
+          ],
         ),
       ),
     );
@@ -632,49 +681,46 @@ class _TypeSegmentedSelector extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
-        color: AppColors.elevated,
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: AppColors.border),
+        color: AppColors.background,
+        borderRadius: BorderRadius.circular(12),
       ),
       child: Row(
         children: [
           for (final item in items)
             Expanded(
-              child: GestureDetector(
-                onTap: () => onChanged(item.key),
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 160),
-                  padding: const EdgeInsets.symmetric(vertical: 9),
-                  decoration: BoxDecoration(
-                    color: value == item.key
-                        ? (item.key == 'income'
-                            ? AppColors.inflowSoft
-                            : AppColors.accentSoft)
-                        : Colors.transparent,
-                    borderRadius: BorderRadius.circular(7),
-                    border: value == item.key
-                        ? Border.all(
-                            color: item.key == 'income'
-                                ? AppColors.inflow.withValues(alpha: 0.45)
-                                : AppColors.accent.withValues(alpha: 0.45),
-                          )
-                        : null,
-                  ),
-                  child: Text(
-                    item.label,
-                    textAlign: TextAlign.center,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: value == item.key
-                          ? FontWeight.w600
-                          : FontWeight.w500,
+              child: Material(
+                color: Colors.transparent,
+                borderRadius: BorderRadius.circular(8),
+                child: InkWell(
+                  onTap: () => onChanged(item.key),
+                  borderRadius: BorderRadius.circular(8),
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 160),
+                    padding: const EdgeInsets.symmetric(vertical: 10),
+                    decoration: BoxDecoration(
                       color: value == item.key
-                          ? (item.key == 'income'
-                              ? AppColors.inflow
-                              : AppColors.accent)
-                          : AppColors.textSecondary,
+                          ? AppColors.elevated
+                          : Colors.transparent,
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Text(
+                      item.label,
+                      textAlign: TextAlign.center,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: value == item.key
+                            ? FontWeight.w600
+                            : FontWeight.w500,
+                        color: value == item.key
+                            ? (item.key == 'income'
+                                ? AppColors.inflow
+                                : item.key == 'transfer'
+                                    ? AppColors.accent
+                                    : AppColors.textPrimary)
+                            : AppColors.textSecondary,
+                      ),
                     ),
                   ),
                 ),
@@ -692,6 +738,7 @@ class _WalletDropdownField extends StatelessWidget {
     required this.hint,
     required this.wallets,
     required this.onChanged,
+    required this.decoration,
     this.errorText,
   });
 
@@ -699,6 +746,7 @@ class _WalletDropdownField extends StatelessWidget {
   final String hint;
   final List<Wallet> wallets;
   final ValueChanged<String?> onChanged;
+  final InputDecoration decoration;
   final String? errorText;
 
   @override
@@ -710,10 +758,10 @@ class _WalletDropdownField extends StatelessWidget {
       isExpanded: true,
       dropdownColor: AppColors.elevated,
       icon: const Icon(
-        Icons.keyboard_arrow_down_rounded,
+        Icons.keyboard_arrow_down_outlined,
         color: AppColors.textSecondary,
       ),
-      decoration: InputDecoration(
+      decoration: decoration.copyWith(
         errorText: errorText,
         hintText: hint,
       ),
@@ -766,8 +814,7 @@ class _RupiahInputFormatter extends TextInputFormatter {
     }
 
     final trimmed = digits.replaceFirst(RegExp(r'^0+'), '');
-    final formatted =
-        trimmed.isEmpty ? '' : _formatDigitsWithDots(trimmed);
+    final formatted = trimmed.isEmpty ? '' : _formatDigitsWithDots(trimmed);
 
     return TextEditingValue(
       text: formatted,

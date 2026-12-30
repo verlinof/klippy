@@ -22,6 +22,7 @@ class AddActionSheet extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final textTheme = Theme.of(context).textTheme;
     final scanLauncher = ref.watch(scanLauncherProvider);
+    final pdfImportLauncher = ref.watch(pdfImportLauncherProvider);
 
     return SafeArea(
       top: false,
@@ -68,6 +69,31 @@ class AddActionSheet extends ConsumerWidget {
                           ..showSnackBar(
                             const SnackBar(
                               content: Text('Fitur scan sedang disiapkan'),
+                            ),
+                          );
+                      }
+                    },
+                  ),
+                  const Divider(height: 1, indent: 64, color: AppColors.border),
+                  _ActionTile(
+                    icon: Icons.picture_as_pdf_outlined,
+                    iconColor: AppColors.warning,
+                    iconBackground: AppColors.warningSoft,
+                    title: 'Import PDF mutasi',
+                    subtitle:
+                        'Baca file PDF laporan mutasi (termasuk yang ber-password)',
+                    onTap: () async {
+                      final navigator = Navigator.of(context);
+                      final messenger = ScaffoldMessenger.of(context);
+                      navigator.pop();
+                      if (pdfImportLauncher != null) {
+                        await pdfImportLauncher(navigator.context);
+                      } else {
+                        messenger
+                          ..hideCurrentSnackBar()
+                          ..showSnackBar(
+                            const SnackBar(
+                              content: Text('Fitur import PDF sedang disiapkan'),
                             ),
                           );
                       }

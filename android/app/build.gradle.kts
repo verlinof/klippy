@@ -33,7 +33,17 @@ android {
             // TODO: Add your own signing config for the release build.
             // Signing with the debug keys for now, so `flutter run --release` works.
             signingConfig = signingConfigs.getByName("debug")
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro",
+            )
         }
+    }
+
+    lint {
+        // Work around Android Lint JavaDocParser crash (`List.removeLast()`)
+        // on JDK 17 during release builds of third-party plugins.
+        checkReleaseBuilds = false
     }
 }
 
@@ -45,4 +55,8 @@ kotlin {
 
 flutter {
     source = "../.."
+}
+
+dependencies {
+    implementation("com.tom-roush:pdfbox-android:2.0.27.0")
 }

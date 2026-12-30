@@ -26,6 +26,10 @@ typedef ScanLauncher = Future<void> Function(
   String? initialSource,
 });
 
+/// Optional callback used by the UI shell to launch the PDF statement import
+/// flow without coupling core screens directly to `lib/features/pdf_import/*`.
+typedef PdfImportLauncher = Future<void> Function(BuildContext context);
+
 /// Overridden in `main.dart` and in tests with an opened SQLite [Database].
 final databaseProvider = Provider<Database>((ref) {
   throw UnimplementedError(
@@ -56,6 +60,9 @@ final transactionRepositoryProvider = Provider<TransactionRepository>((ref) {
 /// Hook point for Agent 5 / `main.dart` to launch `ScanReviewScreen`.
 /// Defaults to `null` when OCR flow is not wired yet.
 final scanLauncherProvider = Provider<ScanLauncher?>((ref) => null);
+
+/// Hook point for `main.dart` to launch `PdfImportFlow.start`.
+final pdfImportLauncherProvider = Provider<PdfImportLauncher?>((ref) => null);
 
 class DataVersionNotifier extends Notifier<int> {
   @override
