@@ -7,7 +7,8 @@ import '../../../../core/widgets/amount_text.dart';
 import '../../../../core/widgets/category_icon.dart';
 import '../../domain/transaction_item.dart';
 
-/// Clean Graphite ledger row for a persisted expense, income, or transfer.
+/// Clean open-canvas ledger row separated by hairline dividers rather than
+/// boxed cards.
 class TransactionRow extends StatelessWidget {
   const TransactionRow({
     super.key,
@@ -16,6 +17,7 @@ class TransactionRow extends StatelessWidget {
     this.hideAmount = false,
     this.showDate = false,
     this.showDivider = false,
+    this.horizontalPadding = 16,
   });
 
   final TransactionItem item;
@@ -23,6 +25,7 @@ class TransactionRow extends StatelessWidget {
   final bool hideAmount;
   final bool showDate;
   final bool showDivider;
+  final double horizontalPadding;
 
   @override
   Widget build(BuildContext context) {
@@ -35,17 +38,12 @@ class TransactionRow extends StatelessWidget {
         ? AppColors.inflowSoft
         : isTransfer
             ? AppColors.accentSoft
-            : AppColors.elevated;
+            : AppColors.surface;
     final badgeIconColor = isIncome
         ? AppColors.inflow
         : isTransfer
             ? AppColors.accent
-            : AppColors.textPrimary;
-    final badgeBorder = isIncome
-        ? AppColors.inflow.withValues(alpha: 0.25)
-        : isTransfer
-            ? AppColors.accent.withValues(alpha: 0.25)
-            : AppColors.border;
+            : const Color(0xFFC7CCD6);
 
     final amountColor = isIncome
         ? AppColors.inflow
@@ -58,7 +56,7 @@ class TransactionRow extends StatelessWidget {
         : (item.walletName ?? '-');
     final subtitleLabel = isTransfer
         ? walletLabel
-        : '${item.categoryName ?? 'Lainnya'}, $walletLabel';
+        : '${item.categoryName ?? 'Lainnya'} · $walletLabel';
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -66,7 +64,10 @@ class TransactionRow extends StatelessWidget {
         InkWell(
           onTap: onTap,
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            padding: EdgeInsets.symmetric(
+              horizontal: horizontalPadding,
+              vertical: 13,
+            ),
             child: Row(
               children: [
                 CategoryIcon.badge(
@@ -75,9 +76,8 @@ class TransactionRow extends StatelessWidget {
                   iconSize: 18,
                   backgroundColor: badgeBg,
                   iconColor: badgeIconColor,
-                  borderColor: badgeBorder,
                 ),
-                const SizedBox(width: 12),
+                const SizedBox(width: 14),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -131,7 +131,7 @@ class TransactionRow extends StatelessWidget {
                       Text(
                         'Scan',
                         style: textTheme.labelSmall?.copyWith(
-                          color: AppColors.accent,
+                          color: AppColors.textSecondary,
                         ),
                       ),
                     ],
@@ -142,10 +142,10 @@ class TransactionRow extends StatelessWidget {
           ),
         ),
         if (showDivider)
-          const Divider(
+          Divider(
             height: 1,
-            indent: 64,
-            endIndent: 14,
+            indent: horizontalPadding + 52,
+            endIndent: horizontalPadding,
             color: AppColors.border,
           ),
       ],

@@ -10,8 +10,8 @@ import '../features/wallets/presentation/first_wallet_screen.dart';
 import '../features/wallets/presentation/wallets_screen.dart';
 import 'providers.dart';
 
-/// Persistent 4-tab shell with a central cobalt `+` button for scanning or
-/// manual entry. Shows [FirstWalletScreen] when no wallets exist yet.
+/// Persistent 4-tab shell with a central `+` button for scanning or manual
+/// entry. Shows [FirstWalletScreen] when no wallets exist yet.
 class MainShell extends ConsumerWidget {
   const MainShell({super.key});
 
@@ -33,7 +33,7 @@ class MainShell extends ConsumerWidget {
       );
     }
 
-    final wallets = walletsAsync.asData?.value ?? const [];
+    final wallets = walletsAsync.value ?? const [];
     if (wallets.isEmpty) {
       return const FirstWalletScreen();
     }
@@ -70,7 +70,7 @@ class _KlippyBottomBar extends StatelessWidget {
   Widget build(BuildContext context) {
     return DecoratedBox(
       decoration: const BoxDecoration(
-        color: AppColors.surface,
+        color: AppColors.background,
         border: Border(
           top: BorderSide(color: AppColors.border),
         ),
@@ -78,7 +78,7 @@ class _KlippyBottomBar extends StatelessWidget {
       child: SafeArea(
         top: false,
         child: SizedBox(
-          height: 68,
+          height: 64,
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 6),
             child: Row(
@@ -98,22 +98,22 @@ class _KlippyBottomBar extends StatelessWidget {
                   onTap: () => onSelectTab(1),
                 ),
                 Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  padding: const EdgeInsets.symmetric(horizontal: 10),
                   child: Tooltip(
                     message: 'Tambah transaksi',
                     child: Material(
                       color: AppColors.accent,
-                      borderRadius: BorderRadius.circular(14),
+                      borderRadius: BorderRadius.circular(12),
                       child: InkWell(
                         onTap: onAddTap,
-                        borderRadius: BorderRadius.circular(14),
+                        borderRadius: BorderRadius.circular(12),
                         child: const SizedBox(
-                          width: 48,
-                          height: 44,
+                          width: 44,
+                          height: 40,
                           child: Icon(
-                            Icons.add_rounded,
-                            color: Color(0xFF0A1628),
-                            size: 26,
+                            Icons.add_outlined,
+                            color: Color(0xFF0A1424),
+                            size: 24,
                           ),
                         ),
                       ),
@@ -160,7 +160,7 @@ class _NavTabItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = selected ? AppColors.accent : AppColors.textSecondary;
+    final color = selected ? AppColors.textPrimary : AppColors.textSecondary;
 
     return Expanded(
       child: InkWell(

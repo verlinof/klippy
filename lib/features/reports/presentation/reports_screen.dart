@@ -14,12 +14,14 @@ import '../../../core/utils/date_formatter.dart';
 import '../../../core/widgets/amount_text.dart';
 import '../../../core/widgets/category_icon.dart';
 import '../../../core/widgets/empty_state.dart';
+import '../../../core/widgets/month_switcher.dart';
 import '../../../core/widgets/section_header.dart';
 import '../../transactions/domain/transaction_filter.dart';
 import '../domain/report_summary.dart';
 
-/// Laporan (Reports) tab with monthly net cashflow summary, proportional
-/// category spending breakdown, and RFC-4180 CSV export sheet.
+/// Laporan (Reports) tab matching Beranda's open Obsidian ledger grammar:
+/// unboxed net cashflow figure, shared month stepper, and hairline-divided
+/// category spending rows directly on the canvas.
 class ReportsScreen extends ConsumerStatefulWidget {
   const ReportsScreen({super.key});
 
@@ -54,8 +56,9 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
 
     final messenger = ScaffoldMessenger.of(context);
     try {
-      final rows =
-          await ref.read(transactionRepositoryProvider).getExportRows(month: month);
+      final rows = await ref
+          .read(transactionRepositoryProvider)
+          .getExportRows(month: month);
       if (rows.isEmpty) {
         messenger
           ..hideCurrentSnackBar()
@@ -101,104 +104,55 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     final selectedMonth = ref.watch(selectedMonthProvider);
-    final hideBalance = ref.watch(hideBalanceProvider).asData?.value ?? false;
+    final hideBalance = ref.watch(hideBalanceProvider).value ?? false;
     final summaryAsync = ref.watch(monthlySummaryProvider);
 
-    final summary = summaryAsync.asData?.value;
+    final summary = summaryAsync.value;
 
     return Scaffold(
       body: SafeArea(
         bottom: false,
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
+          padding: const EdgeInsets.fromLTRB(0, 12, 0, 32),
           children: [
-            Row(
-              children: [
-                Text('Laporan', style: textTheme.headlineSmall),
-                const Spacer(),
-                OutlinedButton.icon(
-                  onPressed: _isExporting ? null : _openExportSheet,
-                  style: OutlinedButton.styleFrom(
-                    minimumSize: const Size(0, 38),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 8,
-                    ),
-                    backgroundColor: AppColors.surface,
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              child: Row(
+                children: [
+                  Text('Laporan', style: textTheme.headlineSmall),
+                  const Spacer(),
+                  TextButton.icon(
+                    onPressed: _isExporting ? null : _openExportSheet,
+                    icon: _isExporting
+                        ? const SizedBox(
+                            width: 14,
+                            height: 14,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: AppColors.accent,
+                            ),
+                          )
+                        : const Icon(Icons.file_download_outlined, size: 18),
+                    label: const Text('Ekspor CSV'),
                   ),
-                  icon: _isExporting
-                      ? const SizedBox(
-                          width: 14,
-                          height: 14,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: AppColors.accent,
-                          ),
-                        )
-                      : const Icon(Icons.file_download_outlined, size: 17),
-                  label: const Text(
-                    'Ekspor CSV',
-                    style: TextStyle(fontSize: 13),
-                  ),
-                ),
-              ],
+                ],
+              ),
             ),
-            const SizedBox(height: 14),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: Container(
-                height: 36,
-                decoration: BoxDecoration(
-                  color: AppColors.surface,
-                  borderRadius: BorderRadius.circular(999),
-                  border: Border.all(color: AppColors.border),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    InkWell(
-                      onTap: () =>
-                          ref.read(selectedMonthProvider.notifier).previous(),
-                      borderRadius: BorderRadius.circular(999),
-                      child: const Padding(
-                        padding: EdgeInsets.all(6),
-                        child: Icon(
-                          Icons.chevron_left_rounded,
-                          size: 18,
-                          color: AppColors.textSecondary,
-                        ),
-                      ),
-                    ),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 6),
-                      child: Text(
-                        DateFormatter.monthLabel(selectedMonth),
-                        style: AppTypography.tabularFigures(
-                          textTheme.labelMedium!.copyWith(
-                            color: AppColors.textPrimary,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ),
-                    ),
-                    InkWell(
-                      onTap: () =>
-                          ref.read(selectedMonthProvider.notifier).next(),
-                      borderRadius: BorderRadius.circular(999),
-                      child: const Padding(
-                        padding: EdgeInsets.all(6),
-                        child: Icon(
-                          Icons.chevron_right_rounded,
-                          size: 18,
-                          color: AppColors.textSecondary,
-                        ),
-                      ),
-                    ),
-                  ],
+            const SizedBox(height: 10),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: MonthSwitcher(
+                  label: DateFormatter.monthLabel(selectedMonth),
+                  onPrevious: () =>
+                      ref.read(selectedMonthProvider.notifier).previous(),
+                  onNext: () =>
+                      ref.read(selectedMonthProvider.notifier).next(),
                 ),
               ),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 24),
             if (summaryAsync.isLoading && summary == null)
               const Padding(
                 padding: EdgeInsets.symmetric(vertical: 48),
@@ -207,21 +161,18 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
                 ),
               )
             else if (summary != null) ...[
-              Container(
-                padding: const EdgeInsets.all(20),
-                decoration: BoxDecoration(
-                  color: AppColors.surface,
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: AppColors.border),
-                ),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
                       'Selisih bulan ini',
-                      style: textTheme.bodySmall,
+                      style: textTheme.bodySmall?.copyWith(
+                        color: AppColors.textSecondary,
+                      ),
                     ),
-                    const SizedBox(height: 6),
+                    const SizedBox(height: 4),
                     AmountText(
                       summary.net,
                       hidden: hideBalance,
@@ -231,17 +182,17 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
                       color: summary.net > 0
                           ? AppColors.inflow
                           : AppColors.textPrimary,
-                      style: AppTypography.displayBalance.copyWith(fontSize: 28),
+                      style: AppTypography.displayBalance.copyWith(
+                        fontSize: 32,
+                        letterSpacing: -0.96,
+                      ),
                     ),
-                    const SizedBox(height: 6),
+                    const SizedBox(height: 4),
                     Text(
                       'Transfer antar dompet tidak dihitung',
                       style: textTheme.labelSmall,
                     ),
-                    const Padding(
-                      padding: EdgeInsets.symmetric(vertical: 16),
-                      child: Divider(height: 1, color: AppColors.border),
-                    ),
+                    const SizedBox(height: 20),
                     Row(
                       children: [
                         Expanded(
@@ -249,20 +200,23 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text('Pemasukan', style: textTheme.labelSmall),
-                              const SizedBox(height: 4),
+                              const SizedBox(height: 3),
                               AmountText(
                                 summary.income,
                                 hidden: hideBalance,
                                 color: AppColors.inflow,
-                                style: textTheme.titleMedium,
+                                style: textTheme.titleMedium?.copyWith(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w600,
+                                ),
                               ),
                             ],
                           ),
                         ),
                         Container(
                           width: 1,
-                          height: 32,
-                          margin: const EdgeInsets.symmetric(horizontal: 14),
+                          height: 28,
+                          margin: const EdgeInsets.symmetric(horizontal: 16),
                           color: AppColors.border,
                         ),
                         Expanded(
@@ -270,12 +224,15 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text('Pengeluaran', style: textTheme.labelSmall),
-                              const SizedBox(height: 4),
+                              const SizedBox(height: 3),
                               AmountText(
                                 summary.expense,
                                 hidden: hideBalance,
                                 color: AppColors.textPrimary,
-                                style: textTheme.titleMedium,
+                                style: textTheme.titleMedium?.copyWith(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w600,
+                                ),
                               ),
                             ],
                           ),
@@ -285,57 +242,45 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
                   ],
                 ),
               ),
-              const SizedBox(height: 22),
-              const SectionHeader(
-                title: 'Pengeluaran per kategori',
-                padding: EdgeInsets.only(bottom: 10),
+              const SizedBox(height: 28),
+              const Padding(
+                padding: EdgeInsets.symmetric(horizontal: 20),
+                child: SectionHeader(
+                  title: 'Pengeluaran per kategori',
+                  padding: EdgeInsets.only(bottom: 8),
+                ),
               ),
               if (summary.categoryBreakdown.isEmpty)
-                Container(
-                  decoration: BoxDecoration(
-                    color: AppColors.surface,
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: AppColors.border),
-                  ),
-                  child: const EmptyState(
-                    icon: Icons.bar_chart_outlined,
-                    title: 'Belum ada pengeluaran',
-                    description:
-                        'Pengeluaran yang dicatat pada bulan ini akan dirangkum per kategori di sini.',
-                  ),
+                const EmptyState(
+                  icon: Icons.bar_chart_outlined,
+                  title: 'Belum ada pengeluaran',
+                  description:
+                      'Pengeluaran yang dicatat pada bulan ini akan dirangkum per kategori di sini.',
                 )
               else
-                Container(
-                  decoration: BoxDecoration(
-                    color: AppColors.surface,
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: AppColors.border),
-                  ),
-                  clipBehavior: Clip.antiAlias,
-                  child: Column(
-                    children: [
-                      for (var i = 0; i < summary.categoryBreakdown.length; i++)
-                        _CategoryBreakdownRow(
-                          entry: summary.categoryBreakdown[i],
-                          hidden: hideBalance,
-                          showDivider:
-                              i < summary.categoryBreakdown.length - 1,
-                          onTap: () {
-                            final categoryId =
-                                summary.categoryBreakdown[i].categoryId;
-                            ref.read(historyFilterProvider.notifier).apply(
-                                  TransactionFilter(
-                                    month: selectedMonth,
-                                    type: 'expense',
-                                    categoryId:
-                                        categoryId.isEmpty ? null : categoryId,
-                                  ),
-                                );
-                            ref.read(selectedTabProvider.notifier).select(1);
-                          },
-                        ),
-                    ],
-                  ),
+                Column(
+                  children: [
+                    for (var i = 0; i < summary.categoryBreakdown.length; i++)
+                      _CategoryBreakdownRow(
+                        entry: summary.categoryBreakdown[i],
+                        hidden: hideBalance,
+                        showDivider:
+                            i < summary.categoryBreakdown.length - 1,
+                        onTap: () {
+                          final categoryId =
+                              summary.categoryBreakdown[i].categoryId;
+                          ref.read(historyFilterProvider.notifier).apply(
+                                TransactionFilter(
+                                  month: selectedMonth,
+                                  type: 'expense',
+                                  categoryId:
+                                      categoryId.isEmpty ? null : categoryId,
+                                ),
+                              );
+                          ref.read(selectedTabProvider.notifier).select(1);
+                        },
+                      ),
+                  ],
                 ),
             ],
           ],
@@ -370,17 +315,19 @@ class _CategoryBreakdownRow extends StatelessWidget {
         InkWell(
           onTap: onTap,
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
             child: Column(
               children: [
                 Row(
                   children: [
                     CategoryIcon.badge(
                       entry.iconKey,
-                      size: 34,
-                      iconSize: 17,
+                      size: 36,
+                      iconSize: 18,
+                      backgroundColor: AppColors.surface,
+                      iconColor: const Color(0xFFC7CCD6),
                     ),
-                    const SizedBox(width: 12),
+                    const SizedBox(width: 14),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -417,11 +364,11 @@ class _CategoryBreakdownRow extends StatelessWidget {
                 ClipRRect(
                   borderRadius: BorderRadius.circular(999),
                   child: SizedBox(
-                    height: 6,
+                    height: 4,
                     width: double.infinity,
                     child: Stack(
                       children: [
-                        Container(color: AppColors.elevated),
+                        Container(color: AppColors.surface),
                         FractionallySizedBox(
                           widthFactor: clampedShare,
                           child: Container(color: AppColors.accent),
@@ -437,8 +384,8 @@ class _CategoryBreakdownRow extends StatelessWidget {
         if (showDivider)
           const Divider(
             height: 1,
-            indent: 60,
-            endIndent: 14,
+            indent: 70,
+            endIndent: 20,
             color: AppColors.border,
           ),
       ],
@@ -481,20 +428,17 @@ class _ExportCsvSheet extends StatelessWidget {
                 style: textTheme.bodySmall,
               ),
             ),
-            const SizedBox(height: 14),
+            const SizedBox(height: 16),
             Material(
               color: AppColors.elevated,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(14),
-                side: const BorderSide(color: AppColors.border),
-              ),
+              borderRadius: BorderRadius.circular(12),
               clipBehavior: Clip.antiAlias,
               child: Column(
                 children: [
                   ListTile(
                     leading: const Icon(
                       Icons.calendar_month_outlined,
-                      color: AppColors.accent,
+                      color: AppColors.textPrimary,
                     ),
                     title: Text(
                       'Bulan ini ($monthLabel)',
@@ -507,7 +451,7 @@ class _ExportCsvSheet extends StatelessWidget {
                       style: textTheme.bodySmall,
                     ),
                     trailing: const Icon(
-                      Icons.chevron_right_rounded,
+                      Icons.chevron_right_outlined,
                       color: AppColors.textSecondary,
                     ),
                     onTap: onSelectMonth,
@@ -515,8 +459,8 @@ class _ExportCsvSheet extends StatelessWidget {
                   const Divider(height: 1, indent: 56, color: AppColors.border),
                   ListTile(
                     leading: const Icon(
-                      Icons.all_inclusive_rounded,
-                      color: AppColors.inflow,
+                      Icons.all_inclusive_outlined,
+                      color: AppColors.textPrimary,
                     ),
                     title: Text(
                       'Semua transaksi',
@@ -529,7 +473,7 @@ class _ExportCsvSheet extends StatelessWidget {
                       style: textTheme.bodySmall,
                     ),
                     trailing: const Icon(
-                      Icons.chevron_right_rounded,
+                      Icons.chevron_right_outlined,
                       color: AppColors.textSecondary,
                     ),
                     onTap: onSelectAll,

@@ -114,26 +114,29 @@ class _CategoryFormDialogState extends State<_CategoryFormDialog> {
             ),
             const SizedBox(height: 8),
             Wrap(
-              spacing: 8,
-              runSpacing: 8,
+              spacing: 10,
+              runSpacing: 10,
               children: [
                 for (final key in kCategoryIconOptions)
                   InkWell(
                     onTap: () => setState(() => _selectedIcon = key),
-                    borderRadius: BorderRadius.circular(10),
-                    child: CategoryIcon.badge(
-                      key,
-                      size: 38,
-                      iconSize: 18,
-                      backgroundColor: _selectedIcon == key
-                          ? AppColors.accentSoft
-                          : AppColors.elevated,
-                      iconColor: _selectedIcon == key
-                          ? AppColors.accent
-                          : AppColors.textSecondary,
-                      borderColor: _selectedIcon == key
-                          ? AppColors.accent
-                          : AppColors.border,
+                    borderRadius: BorderRadius.circular(12),
+                    child: Container(
+                      padding: const EdgeInsets.all(2),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(
+                          color: _selectedIcon == key
+                              ? AppColors.accent
+                              : Colors.transparent,
+                          width: 1.5,
+                        ),
+                      ),
+                      child: CategoryIcon.badge(
+                        key,
+                        size: 42,
+                        iconSize: 20,
+                      ),
                     ),
                   ),
               ],

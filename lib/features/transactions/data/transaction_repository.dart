@@ -87,10 +87,22 @@ class TransactionRepository {
     return rows.map(_fromRow).toList();
   }
 
-  Future<List<TransactionItem>> getRecent({int limit = 20}) async {
+  Future<List<TransactionItem>> getRecent({
+    int limit = 20,
+    DateTime? month,
+  }) async {
+    final whereClause =
+        month != null ? 'WHERE t.occurred_at >= ? AND t.occurred_at < ?' : '';
+    final args = <Object?>[
+      if (month != null) ...() {
+        final (startMs, endMs) = _monthBoundsMs(month);
+        return [startMs, endMs];
+      }(),
+      limit,
+    ];
     final rows = await _db.rawQuery(
-      '$_joinedSelect ORDER BY t.occurred_at DESC, t.created_at DESC LIMIT ?',
-      [limit],
+      '$_joinedSelect $whereClause ORDER BY t.occurred_at DESC, t.created_at DESC LIMIT ?',
+      args,
     );
     return rows.map(_fromRow).toList();
   }

@@ -1,24 +1,32 @@
 import 'package:material_ui/material_ui.dart';
 
-/// Graphite (Dark Precision) color tokens for Klippy.
+/// Restrained Obsidian-Neutral color tokens for Klippy (Operate mode).
+///
+/// Color carries meaning only: neutral ink and hairline rules handle structure;
+/// accent marks primary actions and active selection; emerald marks inflow;
+/// red marks destructive actions and errors.
 abstract final class AppColors {
-  static const Color background = Color(0xFF121418);
-  static const Color surface = Color(0xFF1A1D24);
-  static const Color elevated = Color(0xFF242832);
-  static const Color border = Color(0xFF2C313D);
+  // Neutral canvas & tonal elevation (low saturation, no blue-navy wash).
+  static const Color background = Color(0xFF0E1013);
+  static const Color surface = Color(0xFF16191F);
+  static const Color elevated = Color(0xFF1E222A);
+  static const Color border = Color(0xFF252932);
 
-  static const Color textPrimary = Color(0xFFF2F4F7);
-  static const Color textSecondary = Color(0xFF98A0AE);
+  // Typography hierarchy (>= 4.5:1 contrast on background and surface).
+  static const Color textPrimary = Color(0xFFF3F4F6);
+  static const Color textSecondary = Color(0xFF8F96A3);
 
-  static const Color accent = Color(0xFF5294FF);
-  static const Color accentSoft = Color(0xFF1F2D45);
+  // Single restrained primary accent (actions & active selection only).
+  static const Color accent = Color(0xFF4D8DFF);
+  static const Color accentSoft = Color(0xFF17243A);
 
-  static const Color inflow = Color(0xFF38C18D);
-  static const Color inflowSoft = Color(0xFF163026);
+  // Semantic state colors.
+  static const Color inflow = Color(0xFF2FB980);
+  static const Color inflowSoft = Color(0xFF12261F);
 
-  static const Color warning = Color(0xFFF0AD52);
-  static const Color warningSoft = Color(0xFF352817);
+  static const Color warning = Color(0xFFE0A44B);
+  static const Color warningSoft = Color(0xFF2B2214);
 
-  static const Color danger = Color(0xFFEF6B6B);
-  static const Color dangerSoft = Color(0xFF361E20);
+  static const Color danger = Color(0xFFE56464);
+  static const Color dangerSoft = Color(0xFF2B181A);
 }

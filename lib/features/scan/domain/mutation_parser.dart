@@ -150,6 +150,7 @@ class MutationParser {
     DirectionHint Function(OcrRect box)? colorHintForBox,
   }) {
     final now = referenceDate ?? DateTime.now();
+    final defaultDate = DateTime(now.year, now.month, now.day);
     final validLines = lines
         .where((line) => line.text.trim().isNotEmpty)
         .toList(growable: false);
@@ -185,7 +186,6 @@ class MutationParser {
     final itemHasExplicitDirection = <bool>[];
     var skippedFailedCount = 0;
     var pendingText = <String>[];
-    DateTime? currentDate;
     var expectSummaryAmountsNext = false;
     var canAttachToLast = false;
     var lastAttachY = 0.0;
@@ -286,11 +286,6 @@ class MutationParser {
             !_timePattern.hasMatch(rowText) &&
             !_dottedTimePattern.hasMatch(rowText);
         if (isPureDateHeader) {
-          currentDate = DateTime(
-            parsedDate.date.year,
-            parsedDate.date.month,
-            parsedDate.date.day,
-          );
           pendingText = [];
           canAttachToLast = false;
           continue;
@@ -298,7 +293,6 @@ class MutationParser {
 
         final monthOnly = _parseMonthYearHeader(rowText);
         if (monthOnly != null) {
-          currentDate = monthOnly;
           pendingText = [];
           canAttachToLast = false;
           continue;
@@ -308,25 +302,11 @@ class MutationParser {
             items.isNotEmpty &&
             _needsTrailingMetadata(items.last, rowText, parsedDate)) {
           final last = items.removeLast();
-          final updatedDate = parsedDate?.date ?? last.occurredAt;
-          final updatedConfidence =
-              (parsedDate != null && last.confidence == ConfidenceLevel.medium)
-                  ? ConfidenceLevel.high
-                  : last.confidence;
           items.add(
             last.copyWith(
-              occurredAt: updatedDate,
-              confidence: updatedConfidence,
               rawLine: '${last.rawLine} | $rowText',
             ),
           );
-          if (parsedDate != null) {
-            currentDate = DateTime(
-              parsedDate.date.year,
-              parsedDate.date.month,
-              parsedDate.date.day,
-            );
-          }
           canAttachToLast = false;
           continue;
         }
@@ -342,21 +322,27 @@ class MutationParser {
 
         // Attach subtitle lines sitting directly beneath the just-emitted transaction
         // (e.g. wondr "DANA · 628821  Berhasil", Livin' "Pengkreditan gaji",
-        // or ATM location lines) instead of shifting them into the next row.
+        // or ATM location lines) into `note` (deskripsi), promoting to `title`
+        // only when the current title is a generic placeholder like "Lainnya".
         if (canAttachToLast &&
             items.isNotEmpty &&
             cleanedSubtitle.isNotEmpty &&
             (hasStatusBadge || withinSubtitleGap)) {
           final last = items.removeLast();
-          final newTitle = _mergeTitleWithSubtitle(last.title, cleanedSubtitle);
+          final merged = _attachSubtitle(
+            title: last.title,
+            note: last.note,
+            subtitle: cleanedSubtitle,
+          );
           final matchedRule = _matchCategory(
-            title: newTitle,
+            title: '${merged.title} ${merged.note}'.trim(),
             type: last.type,
             rules: keywordRules,
           );
           items.add(
             last.copyWith(
-              title: newTitle,
+              title: merged.title,
+              note: merged.note,
               categoryId: matchedRule?.categoryId ?? last.categoryId,
               categoryName: matchedRule?.categoryName ?? last.categoryName,
               rawLine: '${last.rawLine} | $rowText',
@@ -410,9 +396,6 @@ class MutationParser {
       }
 
       final effectiveTitle = title.isEmpty ? 'Transaksi' : title;
-      final resolvedDate =
-          parsedDate?.date ?? currentDate ?? DateTime(now.year, now.month, now.day);
-      final hasExplicitDate = parsedDate != null;
 
       final direction = _resolveDirection(
         selectedAmount: selectedAmount,
@@ -422,7 +405,6 @@ class MutationParser {
 
       final confidence = _resolveConfidence(
         directionSource: direction.source,
-        hasExplicitDate: hasExplicitDate,
         hasTitle: title.isNotEmpty,
       );
 
@@ -440,24 +422,16 @@ class MutationParser {
           type: direction.type,
           categoryId: matchedRule?.categoryId,
           categoryName: matchedRule?.categoryName,
-          occurredAt: resolvedDate,
+          occurredAt: defaultDate,
           confidence: confidence,
           rawLine: combinedRawLine,
         ),
       );
       itemHasExplicitDirection.add(
-        selectedAmount.explicitDirection != null || hasExplicitDate,
+        selectedAmount.explicitDirection != null || parsedDate != null,
       );
       canAttachToLast = true;
       lastAttachY = rowCenterY;
-
-      if (parsedDate != null) {
-        currentDate = DateTime(
-          parsedDate.date.year,
-          parsedDate.date.month,
-          parsedDate.date.day,
-        );
-      }
       pendingText = [];
     }
 
@@ -607,17 +581,25 @@ class MutationParser {
     return monthCount >= 2;
   }
 
-  static String _mergeTitleWithSubtitle(String title, String subtitle) {
+  static ({String title, String note}) _attachSubtitle({
+    required String title,
+    required String note,
+    required String subtitle,
+  }) {
     final cleanSub = _collapseSpaces(subtitle).trim();
-    if (cleanSub.isEmpty) return title;
+    if (cleanSub.isEmpty) return (title: title, note: note);
     final cleanTitle = _collapseSpaces(title).trim();
+    final cleanNote = _collapseSpaces(note).trim();
+
     if (cleanTitle.isEmpty || _genericTitlePattern.hasMatch(cleanTitle)) {
-      return cleanSub;
+      return (title: cleanSub, note: cleanNote);
     }
-    if (cleanTitle.toLowerCase().contains(cleanSub.toLowerCase())) {
-      return cleanTitle;
+    if (cleanTitle.toLowerCase().contains(cleanSub.toLowerCase()) ||
+        cleanNote.toLowerCase().contains(cleanSub.toLowerCase())) {
+      return (title: cleanTitle, note: cleanNote);
     }
-    return '$cleanTitle · $cleanSub';
+    final nextNote = cleanNote.isEmpty ? cleanSub : '$cleanNote · $cleanSub';
+    return (title: cleanTitle, note: nextNote);
   }
 
   static bool _isHardHeader(String rowText, List<_AmountCandidate> amounts) {
@@ -1011,13 +993,12 @@ class MutationParser {
 
   static ConfidenceLevel _resolveConfidence({
     required _DirectionSource directionSource,
-    required bool hasExplicitDate,
     required bool hasTitle,
   }) {
     if (directionSource == _DirectionSource.fallback || !hasTitle) {
       return ConfidenceLevel.low;
     }
-    if (directionSource == _DirectionSource.colorHint || !hasExplicitDate) {
+    if (directionSource == _DirectionSource.colorHint) {
       return ConfidenceLevel.medium;
     }
     return ConfidenceLevel.high;

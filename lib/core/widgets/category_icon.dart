@@ -2,8 +2,24 @@ import 'package:material_ui/material_ui.dart';
 
 import '../theme/app_colors.dart';
 
-/// Maps persisted `icon_key` strings to Material icons without storing raw
-/// code points in SQLite.
+/// Tonal palette for a category or wallet badge.
+final class CategoryIconTone {
+  const CategoryIconTone({
+    required this.background,
+    required this.foreground,
+    required this.border,
+  });
+
+  final Color background;
+  final Color foreground;
+  final Color border;
+}
+
+/// Maps persisted `icon_key` strings to consistent outlined Material icons.
+///
+/// Badges stay deliberately neutral and borderless so amounts, titles, and
+/// semantic state indicators carry the visual hierarchy instead of rainbow
+/// icon boxes.
 abstract final class CategoryIcon {
   static IconData resolve(String iconKey) {
     return switch (iconKey) {
@@ -17,7 +33,7 @@ abstract final class CategoryIcon {
       'salary' => Icons.payments_outlined,
       'bonus' => Icons.card_giftcard_outlined,
       'refund' => Icons.replay_outlined,
-      'transfer' => Icons.swap_horiz_rounded,
+      'transfer' => Icons.swap_horiz_outlined,
       'wallet' => Icons.account_balance_wallet_outlined,
       'bank' => Icons.account_balance_outlined,
       'ewallet' => Icons.smartphone_outlined,
@@ -26,23 +42,52 @@ abstract final class CategoryIcon {
     };
   }
 
+  /// Restrained tonal defaults used when no explicit state color is needed.
+  static CategoryIconTone tone(String iconKey) {
+    return switch (iconKey) {
+      'salary' || 'refund' => const CategoryIconTone(
+          background: AppColors.inflowSoft,
+          foreground: AppColors.inflow,
+          border: Colors.transparent,
+        ),
+      'transfer' => const CategoryIconTone(
+          background: AppColors.accentSoft,
+          foreground: AppColors.accent,
+          border: Colors.transparent,
+        ),
+      _ => const CategoryIconTone(
+          background: AppColors.elevated,
+          foreground: Color(0xFFC7CCD6),
+          border: Colors.transparent,
+        ),
+    };
+  }
+
   static Widget badge(
     String iconKey, {
     double size = 38,
-    double iconSize = 19,
-    Color backgroundColor = AppColors.elevated,
-    Color iconColor = AppColors.textPrimary,
+    double iconSize = 18,
+    Color? backgroundColor,
+    Color? iconColor,
     Color? borderColor,
   }) {
+    final resolvedTone = tone(iconKey);
+    final resolvedBorder = borderColor;
     return Container(
       width: size,
       height: size,
       decoration: BoxDecoration(
-        color: backgroundColor,
+        color: backgroundColor ?? resolvedTone.background,
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: borderColor ?? AppColors.border),
+        border: resolvedBorder != null && resolvedBorder != Colors.transparent
+            ? Border.all(color: resolvedBorder)
+            : null,
       ),
-      child: Icon(resolve(iconKey), size: iconSize, color: iconColor),
+      child: Icon(
+        resolve(iconKey),
+        size: iconSize,
+        color: iconColor ?? resolvedTone.foreground,
+      ),
     );
   }
 }

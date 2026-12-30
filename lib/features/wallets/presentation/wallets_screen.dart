@@ -6,13 +6,13 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/amount_text.dart';
 import '../../../core/widgets/category_icon.dart';
 import '../../../core/widgets/section_header.dart';
-import '../../categories/presentation/categories_screen.dart';
+import '../../settings/presentation/settings_screen.dart';
 import '../domain/wallet.dart';
-import 'backup_screen.dart';
 import 'wallet_form_sheet.dart';
 
-/// Dompet (Wallets & Settings) tab with wallet management, archived section,
-/// categories link, and offline preferences.
+/// Dompet tab dedicated purely to managing active and archived wallets, with
+/// the "Tambah dompet" action anchored right beneath the wallet list and a
+/// clear Settings entry in the header.
 class WalletsScreen extends ConsumerStatefulWidget {
   const WalletsScreen({super.key});
 
@@ -36,9 +36,9 @@ class _WalletsScreenState extends ConsumerState<WalletsScreen> {
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     final walletsAsync = ref.watch(allWalletsProvider);
-    final hideBalance = ref.watch(hideBalanceProvider).asData?.value ?? false;
+    final hideBalance = ref.watch(hideBalanceProvider).value ?? false;
 
-    final allWallets = walletsAsync.asData?.value ?? const <Wallet>[];
+    final allWallets = walletsAsync.value ?? const <Wallet>[];
     final activeWallets = allWallets.where((w) => !w.isArchived).toList();
     final archivedWallets = allWallets.where((w) => w.isArchived).toList();
 
@@ -46,82 +46,89 @@ class _WalletsScreenState extends ConsumerState<WalletsScreen> {
       body: SafeArea(
         bottom: false,
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
           children: [
             Row(
               children: [
                 Text('Dompet', style: textTheme.headlineSmall),
                 const Spacer(),
                 IconButton(
-                  tooltip: 'Tambah dompet',
-                  onPressed: () => WalletFormSheet.show(context),
+                  tooltip: 'Pengaturan',
+                  onPressed: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const SettingsScreen(),
+                      ),
+                    );
+                  },
                   style: IconButton.styleFrom(
-                    backgroundColor: AppColors.elevated,
-                    side: const BorderSide(color: AppColors.border),
-                    minimumSize: const Size(38, 38),
+                    minimumSize: const Size(44, 44),
                   ),
                   icon: const Icon(
-                    Icons.add_rounded,
-                    size: 20,
+                    Icons.settings_outlined,
+                    size: 22,
                     color: AppColors.textPrimary,
                   ),
                 ),
               ],
             ),
-            const SizedBox(height: 18),
+            const SizedBox(height: 16),
             SectionHeader(
               title: 'Dompet aktif',
               trailingLabel: '${activeWallets.length}',
               padding: const EdgeInsets.only(bottom: 10),
             ),
-            Container(
-              decoration: BoxDecoration(
+            if (activeWallets.isNotEmpty) ...[
+              Material(
                 color: AppColors.surface,
                 borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: AppColors.border),
-              ),
-              clipBehavior: Clip.antiAlias,
-              child: activeWallets.isEmpty
-                  ? Padding(
-                      padding: const EdgeInsets.all(20),
-                      child: Center(
-                        child: TextButton.icon(
-                          onPressed: () => WalletFormSheet.show(context),
-                          icon: const Icon(Icons.add_rounded, size: 18),
-                          label: const Text('Tambah dompet pertama'),
+                clipBehavior: Clip.antiAlias,
+                child: Column(
+                  children: [
+                    for (var i = 0; i < activeWallets.length; i++) ...[
+                      _WalletRow(
+                        wallet: activeWallets[i],
+                        kindLabel: _kindLabel(activeWallets[i].kind),
+                        hidden: hideBalance,
+                        onTap: () => WalletFormSheet.show(
+                          context,
+                          wallet: activeWallets[i],
                         ),
                       ),
-                    )
-                  : Column(
-                      children: [
-                        for (var i = 0; i < activeWallets.length; i++) ...[
-                          _WalletRow(
-                            wallet: activeWallets[i],
-                            kindLabel: _kindLabel(activeWallets[i].kind),
-                            hidden: hideBalance,
-                            onTap: () => WalletFormSheet.show(
-                              context,
-                              wallet: activeWallets[i],
-                            ),
-                          ),
-                          if (i < activeWallets.length - 1)
-                            const Divider(
-                              height: 1,
-                              indent: 64,
-                              endIndent: 14,
-                              color: AppColors.border,
-                            ),
-                        ],
-                      ],
-                    ),
+                      if (i < activeWallets.length - 1)
+                        const Divider(
+                          height: 1,
+                          indent: 66,
+                          endIndent: 16,
+                          color: AppColors.border,
+                        ),
+                    ],
+                  ],
+                ),
+              ),
+              const SizedBox(height: 12),
+            ],
+            OutlinedButton.icon(
+              onPressed: () => WalletFormSheet.show(context),
+              icon: const Icon(Icons.add_outlined, size: 18),
+              label: Text(
+                activeWallets.isEmpty
+                    ? 'Tambah dompet pertama'
+                    : 'Tambah dompet',
+              ),
+              style: OutlinedButton.styleFrom(
+                minimumSize: const Size.fromHeight(48),
+                foregroundColor: AppColors.accent,
+                side: const BorderSide(color: AppColors.border),
+              ),
             ),
             if (archivedWallets.isNotEmpty) ...[
-              const SizedBox(height: 18),
+              const SizedBox(height: 24),
               InkWell(
                 onTap: () => setState(() => _showArchived = !_showArchived),
                 borderRadius: BorderRadius.circular(10),
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 6),
+                  padding: const EdgeInsets.symmetric(vertical: 8),
                   child: Row(
                     children: [
                       Expanded(
@@ -132,8 +139,8 @@ class _WalletsScreenState extends ConsumerState<WalletsScreen> {
                       ),
                       Icon(
                         _showArchived
-                            ? Icons.expand_less_rounded
-                            : Icons.expand_more_rounded,
+                            ? Icons.expand_less_outlined
+                            : Icons.expand_more_outlined,
                         size: 20,
                         color: AppColors.textSecondary,
                       ),
@@ -143,12 +150,9 @@ class _WalletsScreenState extends ConsumerState<WalletsScreen> {
               ),
               if (_showArchived) ...[
                 const SizedBox(height: 6),
-                Container(
-                  decoration: BoxDecoration(
-                    color: AppColors.surface,
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: AppColors.border),
-                  ),
+                Material(
+                  color: AppColors.surface,
+                  borderRadius: BorderRadius.circular(14),
                   clipBehavior: Clip.antiAlias,
                   child: Column(
                     children: [
@@ -185,8 +189,8 @@ class _WalletsScreenState extends ConsumerState<WalletsScreen> {
                         if (i < archivedWallets.length - 1)
                           const Divider(
                             height: 1,
-                            indent: 64,
-                            endIndent: 14,
+                            indent: 66,
+                            endIndent: 16,
                             color: AppColors.border,
                           ),
                       ],
@@ -195,174 +199,6 @@ class _WalletsScreenState extends ConsumerState<WalletsScreen> {
                 ),
               ],
             ],
-            const SizedBox(height: 24),
-            const SectionHeader(
-              title: 'Pengaturan',
-              padding: EdgeInsets.only(bottom: 10),
-            ),
-            Material(
-              color: AppColors.surface,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(14),
-                side: const BorderSide(color: AppColors.border),
-              ),
-              clipBehavior: Clip.antiAlias,
-              child: Column(
-                children: [
-                  ListTile(
-                    leading: CategoryIcon.badge(
-                      'other',
-                      size: 36,
-                      iconSize: 18,
-                      backgroundColor: AppColors.accentSoft,
-                      iconColor: AppColors.accent,
-                      borderColor: AppColors.accent.withValues(alpha: 0.25),
-                    ),
-                    title: Text(
-                      'Kategori & kata kunci',
-                      style: textTheme.bodyMedium?.copyWith(
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                    subtitle: Text(
-                      'Kelola kategori otomatis saat scan mutasi',
-                      style: textTheme.bodySmall,
-                    ),
-                    trailing: const Icon(
-                      Icons.chevron_right_rounded,
-                      color: AppColors.textSecondary,
-                    ),
-                    onTap: () {
-                      Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (_) => const CategoriesScreen(),
-                        ),
-                      );
-                    },
-                  ),
-                  const Divider(height: 1, indent: 64, color: AppColors.border),
-                  ListTile(
-                    leading: Container(
-                      width: 36,
-                      height: 36,
-                      decoration: BoxDecoration(
-                        color: AppColors.elevated,
-                        borderRadius: BorderRadius.circular(10),
-                        border: Border.all(color: AppColors.border),
-                      ),
-                      child: const Icon(
-                        Icons.backup_outlined,
-                        size: 18,
-                        color: AppColors.textPrimary,
-                      ),
-                    ),
-                    title: Text(
-                      'Backup & pulihkan data',
-                      style: textTheme.bodyMedium?.copyWith(
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                    subtitle: Text(
-                      'Ekspor atau impor seluruh data SQLite (JSON)',
-                      style: textTheme.bodySmall,
-                    ),
-                    trailing: const Icon(
-                      Icons.chevron_right_rounded,
-                      color: AppColors.textSecondary,
-                    ),
-                    onTap: () {
-                      Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (_) => const BackupScreen(),
-                        ),
-                      );
-                    },
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 24),
-            const SectionHeader(
-              title: 'Preferensi',
-              padding: EdgeInsets.only(bottom: 10),
-            ),
-            Material(
-              color: AppColors.surface,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(14),
-                side: const BorderSide(color: AppColors.border),
-              ),
-              clipBehavior: Clip.antiAlias,
-              child: Column(
-                children: [
-                  SwitchListTile(
-                    value: hideBalance,
-                    onChanged: (value) => ref
-                        .read(hideBalanceProvider.notifier)
-                        .setHidden(value),
-                    secondary: const Icon(
-                      Icons.visibility_off_outlined,
-                      color: AppColors.textSecondary,
-                      size: 20,
-                    ),
-                    title: Text(
-                      'Sembunyikan saldo saat dibuka',
-                      style: textTheme.bodyMedium?.copyWith(
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                    subtitle: Text(
-                      'Samarkan nominal saldo di Beranda dan Laporan',
-                      style: textTheme.bodySmall,
-                    ),
-                  ),
-                  const Divider(height: 1, indent: 56, color: AppColors.border),
-                  Padding(
-                    padding: const EdgeInsets.all(14),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Container(
-                          width: 36,
-                          height: 36,
-                          decoration: BoxDecoration(
-                            color: AppColors.inflowSoft,
-                            borderRadius: BorderRadius.circular(10),
-                            border: Border.all(
-                              color: AppColors.inflow.withValues(alpha: 0.25),
-                            ),
-                          ),
-                          child: const Icon(
-                            Icons.offline_pin_outlined,
-                            color: AppColors.inflow,
-                            size: 19,
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'OCR offline siap',
-                                style: textTheme.bodyMedium?.copyWith(
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                              const SizedBox(height: 2),
-                              Text(
-                                'Screenshot mutasi diproses langsung di perangkat tanpa mengirim data ke server.',
-                                style: textTheme.bodySmall,
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
           ],
         ),
       ),
@@ -394,16 +230,18 @@ class _WalletRow extends StatelessWidget {
     return InkWell(
       onTap: onTap,
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         child: Row(
           children: [
             CategoryIcon.badge(
               wallet.kind,
-              size: 38,
+              size: 36,
               iconSize: 18,
-              iconColor: muted ? AppColors.textSecondary : AppColors.textPrimary,
+              backgroundColor: AppColors.elevated,
+              iconColor:
+                  muted ? AppColors.textSecondary : const Color(0xFFC7CCD6),
             ),
-            const SizedBox(width: 12),
+            const SizedBox(width: 14),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,

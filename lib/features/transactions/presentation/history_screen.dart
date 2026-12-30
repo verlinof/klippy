@@ -7,6 +7,7 @@ import '../../../core/theme/app_typography.dart';
 import '../../../core/utils/date_formatter.dart';
 import '../../../core/widgets/amount_text.dart';
 import '../../../core/widgets/empty_state.dart';
+import '../../../core/widgets/month_switcher.dart';
 import '../../categories/domain/category.dart';
 import '../../wallets/domain/wallet.dart';
 import '../domain/transaction_item.dart';
@@ -34,8 +35,8 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
 
   Future<void> _openFilterSheet() async {
     final filter = ref.read(historyFilterProvider);
-    final wallets = ref.read(allWalletsProvider).asData?.value ?? const [];
-    final categories = ref.read(categoriesProvider).asData?.value ?? const [];
+    final wallets = ref.read(allWalletsProvider).value ?? const [];
+    final categories = ref.read(categoriesProvider).value ?? const [];
 
     await showModalBottomSheet<void>(
       context: context,
@@ -81,12 +82,12 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     final filter = ref.watch(historyFilterProvider);
-    final hideBalance = ref.watch(hideBalanceProvider).asData?.value ?? false;
+    final hideBalance = ref.watch(hideBalanceProvider).value ?? false;
     final txAsync = ref.watch(historyTransactionsProvider);
-    final wallets = ref.watch(allWalletsProvider).asData?.value ?? const [];
-    final categories = ref.watch(categoriesProvider).asData?.value ?? const [];
+    final wallets = ref.watch(allWalletsProvider).value ?? const [];
+    final categories = ref.watch(categoriesProvider).value ?? const [];
 
-    final transactions = txAsync.asData?.value ?? const <TransactionItem>[];
+    final transactions = txAsync.value ?? const <TransactionItem>[];
     final activeWalletName = filter.walletId == null
         ? null
         : wallets
@@ -108,7 +109,7 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
         child: Column(
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+              padding: const EdgeInsets.fromLTRB(20, 12, 12, 0),
               child: Row(
                 children: [
                   Text('Riwayat', style: textTheme.headlineSmall),
@@ -119,34 +120,26 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
                     style: IconButton.styleFrom(
                       backgroundColor: hasSheetFilters
                           ? AppColors.accentSoft
-                          : AppColors.elevated,
-                      side: BorderSide(
-                        color: hasSheetFilters
-                            ? AppColors.accent
-                            : AppColors.border,
-                      ),
-                      minimumSize: const Size(38, 38),
+                          : Colors.transparent,
+                      minimumSize: const Size(44, 44),
                     ),
                     icon: Icon(
-                      Icons.tune_rounded,
-                      size: 19,
+                      Icons.tune_outlined,
+                      size: 20,
                       color: hasSheetFilters
                           ? AppColors.accent
                           : AppColors.textPrimary,
                     ),
                   ),
-                  const SizedBox(width: 8),
                   IconButton(
                     tooltip: 'Input manual',
                     onPressed: () => ManualEntrySheet.show(context),
                     style: IconButton.styleFrom(
-                      backgroundColor: AppColors.elevated,
-                      side: const BorderSide(color: AppColors.border),
-                      minimumSize: const Size(38, 38),
+                      minimumSize: const Size(44, 44),
                     ),
                     icon: const Icon(
-                      Icons.add_rounded,
-                      size: 20,
+                      Icons.add_outlined,
+                      size: 22,
                       color: AppColors.textPrimary,
                     ),
                   ),
@@ -154,61 +147,20 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
               ),
             ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+              padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
               child: Row(
                 children: [
-                  if (filter.month != null)
-                    Container(
-                      height: 36,
-                      decoration: BoxDecoration(
-                        color: AppColors.surface,
-                        borderRadius: BorderRadius.circular(999),
-                        border: Border.all(color: AppColors.border),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          InkWell(
-                            onTap: () => ref
-                                .read(historyFilterProvider.notifier)
-                                .previousMonth(),
-                            borderRadius: BorderRadius.circular(999),
-                            child: const Padding(
-                              padding: EdgeInsets.all(6),
-                              child: Icon(
-                                Icons.chevron_left_rounded,
-                                size: 18,
-                                color: AppColors.textSecondary,
-                              ),
-                            ),
-                          ),
-                          Text(
-                            DateFormatter.monthLabel(filter.month!),
-                            style: AppTypography.tabularFigures(
-                              textTheme.labelMedium!.copyWith(
-                                color: AppColors.textPrimary,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ),
-                          InkWell(
-                            onTap: () => ref
-                                .read(historyFilterProvider.notifier)
-                                .nextMonth(),
-                            borderRadius: BorderRadius.circular(999),
-                            child: const Padding(
-                              padding: EdgeInsets.all(6),
-                              child: Icon(
-                                Icons.chevron_right_rounded,
-                                size: 18,
-                                color: AppColors.textSecondary,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
+                  if (filter.month != null) ...[
+                    MonthSwitcher(
+                      label: DateFormatter.monthLabel(filter.month!),
+                      onPrevious: () => ref
+                          .read(historyFilterProvider.notifier)
+                          .previousMonth(),
+                      onNext: () =>
+                          ref.read(historyFilterProvider.notifier).nextMonth(),
                     ),
-                  if (filter.month != null) const SizedBox(width: 8),
+                    const SizedBox(width: 8),
+                  ],
                   ChoiceChip(
                     label: Text(
                       filter.month == null ? 'Semua bulan aktif' : 'Semua bulan',
@@ -227,7 +179,7 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
               ),
             ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
               child: TextField(
                 controller: _searchController,
                 onChanged: (value) =>
@@ -235,7 +187,7 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
                 decoration: InputDecoration(
                   hintText: 'Cari judul atau catatan',
                   prefixIcon: const Icon(
-                    Icons.search_rounded,
+                    Icons.search_outlined,
                     color: AppColors.textSecondary,
                     size: 20,
                   ),
@@ -249,7 +201,7 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
                                 .setQuery('');
                           },
                           icon: const Icon(
-                            Icons.close_rounded,
+                            Icons.close_outlined,
                             size: 18,
                             color: AppColors.textSecondary,
                           ),
@@ -262,7 +214,7 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
               height: 48,
               child: ListView(
                 scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+                padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
                 children: [
                   _TypeChip(
                     label: 'Semua',
@@ -367,7 +319,7 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
                           },
                         )
                       : ListView(
-                          padding: const EdgeInsets.fromLTRB(16, 0, 16, 28),
+                          padding: const EdgeInsets.only(bottom: 28),
                           children: _buildGroupedLedger(
                             context: context,
                             items: transactions,
@@ -411,7 +363,7 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
 
       widgets.add(
         Padding(
-          padding: EdgeInsets.only(top: i == 0 ? 0 : 16, bottom: 8),
+          padding: EdgeInsets.fromLTRB(20, i == 0 ? 4 : 20, 20, 4),
           child: Row(
             children: [
               Expanded(
@@ -437,59 +389,49 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
         ),
       );
 
-      widgets.add(
-        Container(
-          decoration: BoxDecoration(
-            color: AppColors.surface,
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: AppColors.border),
-          ),
-          clipBehavior: Clip.antiAlias,
-          child: Column(
-            children: [
-              for (var j = 0; j < groupItems.length; j++)
-                Dismissible(
-                  key: ValueKey(groupItems[j].id),
-                  direction: DismissDirection.endToStart,
-                  background: Container(
-                    color: AppColors.dangerSoft,
-                    alignment: Alignment.centerRight,
-                    padding: const EdgeInsets.only(right: 20),
-                    child: const Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          Icons.delete_outline,
-                          color: AppColors.danger,
-                          size: 20,
-                        ),
-                        SizedBox(width: 6),
-                        Text(
-                          'Hapus',
-                          style: TextStyle(
-                            color: AppColors.danger,
-                            fontWeight: FontWeight.w600,
-                            fontSize: 13,
-                          ),
-                        ),
-                      ],
+      for (var j = 0; j < groupItems.length; j++) {
+        widgets.add(
+          Dismissible(
+            key: ValueKey(groupItems[j].id),
+            direction: DismissDirection.endToStart,
+            background: Container(
+              color: AppColors.dangerSoft,
+              alignment: Alignment.centerRight,
+              padding: const EdgeInsets.only(right: 20),
+              child: const Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    Icons.delete_outline,
+                    color: AppColors.danger,
+                    size: 20,
+                  ),
+                  SizedBox(width: 6),
+                  Text(
+                    'Hapus',
+                    style: TextStyle(
+                      color: AppColors.danger,
+                      fontWeight: FontWeight.w600,
+                      fontSize: 13,
                     ),
                   ),
-                  onDismissed: (_) => _deleteWithUndo(groupItems[j]),
-                  child: TransactionRow(
-                    item: groupItems[j],
-                    hideAmount: hideAmount,
-                    showDivider: j < groupItems.length - 1,
-                    onTap: () => ManualEntrySheet.show(
-                      context,
-                      existing: groupItems[j],
-                    ),
-                  ),
-                ),
-            ],
+                ],
+              ),
+            ),
+            onDismissed: (_) => _deleteWithUndo(groupItems[j]),
+            child: TransactionRow(
+              item: groupItems[j],
+              hideAmount: hideAmount,
+              horizontalPadding: 20,
+              showDivider: j < groupItems.length - 1,
+              onTap: () => ManualEntrySheet.show(
+                context,
+                existing: groupItems[j],
+              ),
+            ),
           ),
-        ),
-      );
+        );
+      }
     }
 
     return widgets;
@@ -513,9 +455,7 @@ class _TypeChip extends StatelessWidget {
       label: Text(label),
       selected: selected,
       selectedColor: AppColors.accentSoft,
-      side: BorderSide(
-        color: selected ? AppColors.accent : AppColors.border,
-      ),
+      side: BorderSide.none,
       labelStyle: TextStyle(
         fontSize: 12,
         fontWeight: selected ? FontWeight.w600 : FontWeight.w500,

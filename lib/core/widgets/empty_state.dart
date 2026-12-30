@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../theme/app_colors.dart';
 
-/// Clean Graphite empty state card with optional primary and secondary actions.
+/// Restrained empty state directly on the canvas with clear next actions.
 class EmptyState extends StatelessWidget {
   const EmptyState({
     super.key,
@@ -32,20 +32,19 @@ class EmptyState extends StatelessWidget {
     final textTheme = Theme.of(context).textTheme;
 
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 36),
       child: Center(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             Container(
-              width: 56,
-              height: 56,
+              width: 48,
+              height: 48,
               decoration: BoxDecoration(
-                color: AppColors.elevated,
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: AppColors.border),
+                color: AppColors.surface,
+                borderRadius: BorderRadius.circular(12),
               ),
-              child: Icon(icon, color: AppColors.textSecondary, size: 26),
+              child: Icon(icon, color: AppColors.textSecondary, size: 22),
             ),
             const SizedBox(height: 16),
             Text(
@@ -55,11 +54,11 @@ class EmptyState extends StatelessWidget {
             ),
             const SizedBox(height: 6),
             ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 320),
+              constraints: const BoxConstraints(maxWidth: 300),
               child: Text(
                 description,
                 textAlign: TextAlign.center,
-                style: textTheme.bodySmall,
+                style: textTheme.bodySmall?.copyWith(height: 1.45),
               ),
             ),
             if (primaryLabel != null && onPrimaryTap != null) ...[
@@ -71,7 +70,7 @@ class EmptyState extends StatelessWidget {
                 children: [
                   FilledButton.icon(
                     onPressed: onPrimaryTap,
-                    icon: Icon(primaryIcon ?? Icons.add, size: 18),
+                    icon: Icon(primaryIcon ?? Icons.add_outlined, size: 18),
                     label: Text(primaryLabel!),
                   ),
                   if (secondaryLabel != null && onSecondaryTap != null)

@@ -172,7 +172,11 @@ final monthlySummaryProvider = FutureProvider<MonthlySummary>((ref) async {
 final recentTransactionsProvider =
     FutureProvider<List<TransactionItem>>((ref) async {
   ref.watch(dataVersionProvider);
-  return ref.watch(transactionRepositoryProvider).getRecent(limit: 12);
+  final month = ref.watch(selectedMonthProvider);
+  return ref.watch(transactionRepositoryProvider).getRecent(
+        limit: 12,
+        month: month,
+      );
 });
 
 class HistoryFilterNotifier extends Notifier<TransactionFilter> {

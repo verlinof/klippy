@@ -71,7 +71,7 @@ void main() {
       expect(result.items[0].title, contains('Budi Santoso'));
       expect(result.items[0].amount, 150000);
       expect(result.items[0].type, 'expense');
-      expect(result.items[0].occurredAt, DateTime(2026, 12, 28));
+      expect(result.items[0].occurredAt, refDate);
 
       expect(result.items[1].title, contains('Kopi Kenangan'));
       expect(result.items[1].amount, 28000);
@@ -82,7 +82,7 @@ void main() {
       expect(result.items[2].amount, 8500000);
       expect(result.items[2].type, 'income');
       expect(result.items[2].categoryId, 'cat-salary');
-      expect(result.items[2].occurredAt, DateTime(2026, 12, 27));
+      expect(result.items[2].occurredAt, refDate);
     });
 
     test('parses Mandiri Livin layout with date headers and skips summary banners', () {
@@ -114,12 +114,12 @@ void main() {
       expect(result.items[0].amount, 200000);
       expect(result.items[0].type, 'expense');
       expect(result.items[0].categoryId, 'cat-bill');
-      expect(result.items[0].occurredAt, DateTime(2026, 12, 28));
+      expect(result.items[0].occurredAt, refDate);
 
       expect(result.items[1].title, 'Refund Tokopedia');
       expect(result.items[1].amount, 75000);
       expect(result.items[1].type, 'income');
-      expect(result.items[1].occurredAt, DateTime(2026, 12, 28));
+      expect(result.items[1].occurredAt, refDate);
     });
 
     test('parses GoPay layout, strips status badges, and skips failed/cancelled rows', () {
@@ -152,7 +152,7 @@ void main() {
       expect(result.items[0].title, 'GoFood Ayam Geprek');
       expect(result.items[0].amount, 35000);
       expect(result.items[0].type, 'expense');
-      expect(result.items[0].occurredAt, DateTime(2026, 12, 28, 14, 32));
+      expect(result.items[0].occurredAt, refDate);
 
       expect(result.items[1].title, 'Top Up dari Mandiri');
       expect(result.items[1].amount, 250000);
@@ -193,7 +193,7 @@ void main() {
       expect(result.items[2].confidence, ConfidenceLevel.low);
     });
 
-    test('clamps missing-year Indonesian dates in future months back one year', () {
+    test('ignores OCR dates and uses referenceDate while keeping date headers out of title', () {
       final janRef = DateTime(2026, 1, 5);
       final lines = [
         _line('28 Des', left: 20, top: 20),
@@ -202,7 +202,8 @@ void main() {
       ];
 
       final result = MutationParser.parse(lines, referenceDate: janRef);
-      expect(result.items.single.occurredAt, DateTime(2025, 12, 28));
+      expect(result.items.single.title, 'Warung Kopi');
+      expect(result.items.single.occurredAt, DateTime(2026, 1, 5));
     });
 
     test('filters noise lines (times, phone numbers, ref IDs, percentages) and handles empty input', () {
@@ -273,31 +274,37 @@ void main() {
 
       expect(result.items, hasLength(6));
 
-      expect(result.items[0].title, 'E-Wallet · DANA · 628821');
+      expect(result.items[0].title, 'E-Wallet');
+      expect(result.items[0].note, 'DANA · 628821');
       expect(result.items[0].amount, 350000);
       expect(result.items[0].type, 'expense');
-      expect(result.items[0].occurredAt, DateTime(2025, 3, 5));
+      expect(result.items[0].occurredAt, refDate);
 
-      expect(result.items[1].title, 'Transfer · BNI · TEGAR HADMAYUARDI');
+      expect(result.items[1].title, 'Transfer');
+      expect(result.items[1].note, 'BNI · TEGAR HADMAYUARDI');
       expect(result.items[1].amount, 100000);
       expect(result.items[1].type, 'expense');
-      expect(result.items[1].occurredAt, DateTime(2025, 3, 5));
+      expect(result.items[1].occurredAt, refDate);
 
-      expect(result.items[2].title, 'E-Wallet · DANA · 62815');
+      expect(result.items[2].title, 'E-Wallet');
+      expect(result.items[2].note, 'DANA · 62815');
       expect(result.items[2].amount, 400325);
-      expect(result.items[2].occurredAt, DateTime(2025, 3, 5));
+      expect(result.items[2].occurredAt, refDate);
 
-      expect(result.items[3].title, 'Transfer · BNI · Ibu PUJIANTI');
+      expect(result.items[3].title, 'Transfer');
+      expect(result.items[3].note, 'BNI · Ibu PUJIANTI');
       expect(result.items[3].amount, 3116000);
-      expect(result.items[3].occurredAt, DateTime(2025, 3, 5));
+      expect(result.items[3].occurredAt, refDate);
 
-      expect(result.items[4].title, 'E-Wallet · DANA · 62821');
+      expect(result.items[4].title, 'E-Wallet');
+      expect(result.items[4].note, 'DANA · 62821');
       expect(result.items[4].amount, 100000);
-      expect(result.items[4].occurredAt, DateTime(2025, 3, 4));
+      expect(result.items[4].occurredAt, refDate);
 
       expect(result.items[5].title, 'Transfer');
+      expect(result.items[5].note, isEmpty);
       expect(result.items[5].amount, 1896000);
-      expect(result.items[5].occurredAt, DateTime(2025, 3, 3));
+      expect(result.items[5].occurredAt, refDate);
     });
 
     test('parses Livin by Mandiri Transaksi layout with superscript zeros, header card, and multi-line subtitles', () {
@@ -337,24 +344,27 @@ void main() {
       expect(result.items, hasLength(3));
 
       expect(result.items[0].title, 'Pengkreditan gaji');
+      expect(result.items[0].note, isEmpty);
       expect(result.items[0].amount, 600000);
       expect(result.items[0].type, 'income');
       expect(result.items[0].categoryId, 'cat-salary');
-      expect(result.items[0].occurredAt, DateTime(2026, 8, 19));
+      expect(result.items[0].occurredAt, refDate);
 
+      expect(result.items[1].title, 'Tarik Tunai');
       expect(
-        result.items[1].title,
-        'Tarik Tunai · Penarikan tunai di ATM · BANK MANDIRI MLG ID MORODADIPRIMA 01',
+        result.items[1].note,
+        'Penarikan tunai di ATM · BANK MANDIRI MLG ID MORODADIPRIMA 01',
       );
       expect(result.items[1].amount, 1400000);
       expect(result.items[1].type, 'expense');
-      expect(result.items[1].occurredAt, DateTime(2026, 8, 14));
+      expect(result.items[1].occurredAt, refDate);
 
       expect(result.items[2].title, 'Pengkreditan gaji');
+      expect(result.items[2].note, isEmpty);
       expect(result.items[2].amount, 1500000);
       expect(result.items[2].type, 'income');
       expect(result.items[2].categoryId, 'cat-salary');
-      expect(result.items[2].occurredAt, DateTime(2026, 8, 14));
+      expect(result.items[2].occurredAt, refDate);
     });
   });
 }

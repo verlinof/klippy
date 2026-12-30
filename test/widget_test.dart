@@ -5,6 +5,8 @@ import 'package:klippy/app/klippy_app.dart';
 import 'package:klippy/app/providers.dart';
 import 'package:klippy/core/database/app_database.dart';
 import 'package:klippy/core/database/preferences_store.dart';
+import 'package:klippy/features/transactions/data/transaction_repository.dart';
+import 'package:klippy/features/transactions/domain/transaction_item.dart';
 import 'package:klippy/features/wallets/data/wallet_repository.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
@@ -155,11 +157,59 @@ void main() {
 
     await tester.tap(find.text('Dompet'));
     await _pumpUntilSettled(tester);
+    expect(find.text('Tambah dompet'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Pengaturan'));
+    await _pumpUntilSettled(tester);
     expect(find.text('Kategori & kata kunci'), findsOneWidget);
+    await tester.pageBack();
+    await _pumpUntilSettled(tester);
 
     await tester.tap(find.text('Beranda'));
     await _pumpUntilSettled(tester);
     expect(find.text('Klippy'), findsOneWidget);
     expect(find.text('Total saldo'), findsOneWidget);
+  });
+
+  testWidgets('switching month on Beranda filters transaction list', (
+    tester,
+  ) async {
+    final wallet = await walletRepo.createWallet(name: 'BCA', kind: 'bank');
+    final txRepo = TransactionRepository(db);
+    final now = DateTime.now();
+    final prevMonth = DateTime(now.year, now.month - 1, 15);
+
+    await txRepo.createTransaction(
+      TransactionDraft(
+        walletId: wallet.id,
+        type: 'expense',
+        amount: 25000,
+        title: 'Kopi Bulan Ini',
+        occurredAt: DateTime(now.year, now.month, 10),
+        source: 'manual',
+      ),
+    );
+    await txRepo.createTransaction(
+      TransactionDraft(
+        walletId: wallet.id,
+        type: 'expense',
+        amount: 50000,
+        title: 'Makan Bulan Lalu',
+        occurredAt: prevMonth,
+        source: 'manual',
+      ),
+    );
+
+    await tester.pumpWidget(buildApp());
+    await _pumpUntilSettled(tester);
+
+    expect(find.text('Kopi Bulan Ini'), findsOneWidget);
+    expect(find.text('Makan Bulan Lalu'), findsNothing);
+
+    await tester.tap(find.byIcon(Icons.chevron_left_outlined));
+    await _pumpUntilSettled(tester);
+
+    expect(find.text('Makan Bulan Lalu'), findsOneWidget);
+    expect(find.text('Kopi Bulan Ini'), findsNothing);
   });
 }

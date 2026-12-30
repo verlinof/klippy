@@ -320,7 +320,7 @@ class _ScanReviewScreenState extends ConsumerState<ScanReviewScreen> {
                 ? 'Gambar belum terbaca'
                 : 'Tidak ada transaksi terbaca',
             description: state.error ??
-                'Pastikan screenshot menampilkan tanggal dan nominal secara jelas. Kamu bisa cek teks OCR, pilih gambar lain, atau input manual.',
+                'Pastikan screenshot menampilkan judul dan nominal secara jelas. Kamu bisa cek teks OCR, pilih gambar lain, atau input manual.',
             primaryLabel: 'Pilih gambar lain',
             primaryIcon: Icons.photo_library_outlined,
             onPrimaryTap: _pickAnotherImage,
@@ -946,16 +946,32 @@ class _ParsedTransactionRow extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Expanded(
-                          child: Text(
-                            item.title,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: textTheme.bodyMedium?.copyWith(
-                              fontWeight: FontWeight.w500,
-                              color: item.selected
-                                  ? AppColors.textPrimary
-                                  : AppColors.textSecondary,
-                            ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                item.title,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: textTheme.bodyMedium?.copyWith(
+                                  fontWeight: FontWeight.w500,
+                                  color: item.selected
+                                      ? AppColors.textPrimary
+                                      : AppColors.textSecondary,
+                                ),
+                              ),
+                              if (item.note.trim().isNotEmpty) ...[
+                                const SizedBox(height: 2),
+                                Text(
+                                  item.note,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: textTheme.bodySmall?.copyWith(
+                                    color: AppColors.textSecondary,
+                                  ),
+                                ),
+                              ],
+                            ],
                           ),
                         ),
                         const SizedBox(width: 10),

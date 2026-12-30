@@ -3,7 +3,10 @@ import 'package:material_ui/material_ui.dart';
 import 'app_colors.dart';
 import 'app_typography.dart';
 
-/// Shared Graphite (Dark Precision) Material 3 theme and radius tokens.
+/// Shared Obsidian-Neutral Material 3 theme and radius tokens.
+///
+/// Declares elevation via calm tonal surfaces and single hairline dividers
+/// rather than heavy outlines around every element.
 abstract final class AppTheme {
   static const double sheetRadius = 20;
   static const double cardRadius = 14;
@@ -13,11 +16,11 @@ abstract final class AppTheme {
   static ThemeData dark() {
     const colorScheme = ColorScheme.dark(
       primary: AppColors.accent,
-      onPrimary: Color(0xFF0A1628),
+      onPrimary: Color(0xFF0A1424),
       primaryContainer: AppColors.accentSoft,
       onPrimaryContainer: AppColors.accent,
       secondary: AppColors.inflow,
-      onSecondary: Color(0xFF072117),
+      onSecondary: Color(0xFF071F15),
       secondaryContainer: AppColors.inflowSoft,
       onSecondaryContainer: AppColors.inflow,
       surface: AppColors.surface,
@@ -27,7 +30,7 @@ abstract final class AppTheme {
       outline: AppColors.border,
       outlineVariant: AppColors.border,
       error: AppColors.danger,
-      onError: Color(0xFF280C0E),
+      onError: Color(0xFF260C0E),
       errorContainer: AppColors.dangerSoft,
       onErrorContainer: AppColors.danger,
     );
@@ -63,7 +66,6 @@ abstract final class AppTheme {
         margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(cardRadius),
-          side: const BorderSide(color: AppColors.border),
         ),
       ),
       dividerTheme: const DividerThemeData(
@@ -73,17 +75,17 @@ abstract final class AppTheme {
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: AppColors.elevated,
+        fillColor: AppColors.surface,
         hintStyle: textTheme.bodyMedium?.copyWith(color: AppColors.textSecondary),
         labelStyle: textTheme.bodyMedium?.copyWith(color: AppColors.textSecondary),
         contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(controlRadius),
-          borderSide: const BorderSide(color: AppColors.border),
+          borderSide: BorderSide.none,
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(controlRadius),
-          borderSide: const BorderSide(color: AppColors.border),
+          borderSide: BorderSide.none,
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(controlRadius),
@@ -108,7 +110,6 @@ abstract final class AppTheme {
         dragHandleColor: AppColors.border,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.vertical(top: Radius.circular(sheetRadius)),
-          side: BorderSide(color: AppColors.border),
         ),
       ),
       dialogTheme: DialogThemeData(
@@ -125,7 +126,7 @@ abstract final class AppTheme {
         ),
       ),
       navigationBarTheme: NavigationBarThemeData(
-        backgroundColor: AppColors.surface,
+        backgroundColor: AppColors.background,
         surfaceTintColor: Colors.transparent,
         indicatorColor: AppColors.accentSoft,
         elevation: 0,
@@ -135,20 +136,20 @@ abstract final class AppTheme {
           return TextStyle(
             fontSize: 11,
             fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
-            color: isSelected ? AppColors.accent : AppColors.textSecondary,
+            color: isSelected ? AppColors.textPrimary : AppColors.textSecondary,
           );
         }),
         iconTheme: WidgetStateProperty.resolveWith((states) {
           final isSelected = states.contains(WidgetState.selected);
           return IconThemeData(
             size: 22,
-            color: isSelected ? AppColors.accent : AppColors.textSecondary,
+            color: isSelected ? AppColors.textPrimary : AppColors.textSecondary,
           );
         }),
       ),
       bottomNavigationBarTheme: const BottomNavigationBarThemeData(
-        backgroundColor: AppColors.surface,
-        selectedItemColor: AppColors.accent,
+        backgroundColor: AppColors.background,
+        selectedItemColor: AppColors.textPrimary,
         unselectedItemColor: AppColors.textSecondary,
         elevation: 0,
         type: BottomNavigationBarType.fixed,
@@ -165,15 +166,15 @@ abstract final class AppTheme {
         ),
       ),
       chipTheme: ChipThemeData(
-        backgroundColor: AppColors.elevated,
+        backgroundColor: AppColors.surface,
         selectedColor: AppColors.accentSoft,
-        disabledColor: AppColors.surface,
+        disabledColor: AppColors.background,
         labelStyle: textTheme.labelMedium!,
         secondaryLabelStyle: textTheme.labelMedium!.copyWith(
           color: AppColors.accent,
           fontWeight: FontWeight.w600,
         ),
-        side: const BorderSide(color: AppColors.border),
+        side: BorderSide.none,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(pillRadius),
         ),
@@ -183,7 +184,7 @@ abstract final class AppTheme {
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
           backgroundColor: AppColors.accent,
-          foregroundColor: const Color(0xFF0A1628),
+          foregroundColor: const Color(0xFF0A1424),
           disabledBackgroundColor: AppColors.elevated,
           disabledForegroundColor: AppColors.textSecondary,
           elevation: 0,
@@ -218,7 +219,7 @@ abstract final class AppTheme {
           if (states.contains(WidgetState.selected)) return AppColors.accent;
           return Colors.transparent;
         }),
-        checkColor: const WidgetStatePropertyAll(Color(0xFF0A1628)),
+        checkColor: const WidgetStatePropertyAll(Color(0xFF0A1424)),
       ),
       switchTheme: SwitchThemeData(
         thumbColor: WidgetStateProperty.resolveWith((states) {
@@ -246,7 +247,7 @@ abstract final class AppTheme {
       ),
       floatingActionButtonTheme: FloatingActionButtonThemeData(
         backgroundColor: AppColors.accent,
-        foregroundColor: const Color(0xFF0A1628),
+        foregroundColor: const Color(0xFF0A1424),
         elevation: 0,
         highlightElevation: 0,
         shape: RoundedRectangleBorder(
