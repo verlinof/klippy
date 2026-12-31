@@ -420,7 +420,6 @@ class _ScanReviewScreenState extends ConsumerState<ScanReviewScreen> {
           decoration: BoxDecoration(
             color: AppColors.surface,
             borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: AppColors.border),
           ),
           clipBehavior: Clip.antiAlias,
           child: Column(
@@ -440,7 +439,12 @@ class _ScanReviewScreenState extends ConsumerState<ScanReviewScreen> {
                   onTap: () => _editItem(state.items[i]),
                 ),
                 if (i < state.items.length - 1)
-                  const Divider(height: 1, indent: 52, color: AppColors.border),
+                  const Divider(
+                    height: 1,
+                    indent: 52,
+                    endIndent: 14,
+                    color: AppColors.border,
+                  ),
               ],
             ],
           ),
@@ -539,7 +543,6 @@ class _SummaryStrip extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColors.border),
       ),
       child: Row(
         children: [
@@ -547,12 +550,11 @@ class _SummaryStrip extends StatelessWidget {
             GestureDetector(
               onTap: onTapImage,
               child: Container(
-                width: 48,
-                height: 48,
+                width: 46,
+                height: 46,
                 decoration: BoxDecoration(
                   color: AppColors.elevated,
                   borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: AppColors.border),
                 ),
                 clipBehavior: Clip.antiAlias,
                 child: Image.file(
@@ -572,11 +574,8 @@ class _SummaryStrip extends StatelessWidget {
               width: 40,
               height: 40,
               decoration: BoxDecoration(
-                color: AppColors.accentSoft,
+                color: AppColors.elevated,
                 borderRadius: BorderRadius.circular(10),
-                border: Border.all(
-                  color: AppColors.accent.withValues(alpha: 0.25),
-                ),
               ),
               child: const Icon(
                 Icons.document_scanner_outlined,
@@ -636,34 +635,30 @@ class _TargetWalletSelectorCard extends StatelessWidget {
     final hasSelection = selectedWallet != null;
 
     return Material(
-      color: hasSelection ? AppColors.surface : AppColors.elevated,
+      color: AppColors.surface,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(14),
-        side: BorderSide(
-          color: hasSelection
-              ? AppColors.border
-              : AppColors.warning.withValues(alpha: 0.5),
-        ),
+        side: hasSelection
+            ? BorderSide.none
+            : BorderSide(
+                color: AppColors.warning.withValues(alpha: 0.5),
+              ),
       ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
           child: Row(
             children: [
               Container(
-                width: 40,
-                height: 40,
+                width: 38,
+                height: 38,
                 decoration: BoxDecoration(
                   color: hasSelection
                       ? AppColors.accentSoft
                       : AppColors.warningSoft,
                   borderRadius: BorderRadius.circular(10),
-                  border: Border.all(
-                    color: (hasSelection ? AppColors.accent : AppColors.warning)
-                        .withValues(alpha: 0.3),
-                  ),
                 ),
                 child: Icon(
                   hasSelection
@@ -919,125 +914,122 @@ class _ParsedTransactionRow extends StatelessWidget {
             ? AppColors.inflow
             : AppColors.textPrimary;
 
-    return Container(
-      decoration: isInvalidTransfer
-          ? BoxDecoration(
-              color: AppColors.dangerSoft.withValues(alpha: 0.45),
-            )
-          : null,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(6, 10, 14, 10),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Checkbox(
-                value: item.selected,
-                onChanged: (_) => onToggle(),
-                visualDensity: VisualDensity.compact,
-              ),
-              const SizedBox(width: 2),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                item.title,
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                                style: textTheme.bodyMedium?.copyWith(
-                                  fontWeight: FontWeight.w500,
-                                  color: item.selected
-                                      ? AppColors.textPrimary
-                                      : AppColors.textSecondary,
-                                ),
-                              ),
-                              if (item.note.trim().isNotEmpty) ...[
-                                const SizedBox(height: 2),
-                                Text(
-                                  item.note,
-                                  maxLines: 2,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: textTheme.bodySmall?.copyWith(
-                                    color: AppColors.textSecondary,
-                                  ),
-                                ),
-                              ],
-                            ],
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        AmountText(
-                          item.amount,
-                          showSign: isIncome,
-                          isPositive: isIncome,
-                          isNegative: !isIncome && !isTransfer,
-                          style: textTheme.bodyMedium?.copyWith(
-                            fontWeight: FontWeight.w600,
-                          ),
-                          color: item.selected
-                              ? amountColor
-                              : AppColors.textSecondary,
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 6),
-                    Wrap(
-                      spacing: 6,
-                      runSpacing: 5,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: [
-                        Text(
-                          DateFormatter.shortDate(item.occurredAt),
-                          style: AppTypography.tabularFigures(
-                            textTheme.bodySmall!,
-                          ),
-                        ),
-                        if (isTransfer)
-                          _StatusPill(
-                            label: transferMissingTarget
-                                ? 'Pilih tujuan transfer'
-                                : 'Transfer → ${toWalletName ?? 'Dompet'}',
-                            backgroundColor: transferMissingTarget
-                                ? AppColors.dangerSoft
-                                : AppColors.accentSoft,
-                            textColor: transferMissingTarget
-                                ? AppColors.danger
-                                : AppColors.accent,
-                          )
-                        else if (item.categoryName != null &&
-                            item.categoryName!.isNotEmpty)
-                          _StatusPill(
-                            label: item.categoryName!,
-                            backgroundColor: AppColors.elevated,
-                            textColor: AppColors.textSecondary,
-                          ),
-                        if (item.isDuplicate)
-                          const _StatusPill(
-                            label: 'Duplikat',
-                            backgroundColor: AppColors.warningSoft,
-                            textColor: AppColors.warning,
-                          ),
-                        if (item.confidence == ConfidenceLevel.low)
-                          const _StatusPill(
-                            label: 'Perlu dicek',
-                            backgroundColor: AppColors.elevated,
-                            textColor: AppColors.warning,
-                          ),
-                      ],
-                    ),
-                  ],
+    final metaParts = <String>[
+      DateFormatter.shortDate(item.occurredAt),
+      if (isTransfer && !transferMissingTarget)
+        'Transfer → ${toWalletName ?? 'Dompet'}'
+      else if (!isTransfer &&
+          item.categoryName != null &&
+          item.categoryName!.isNotEmpty)
+        item.categoryName!,
+    ];
+
+    final hasExceptionTag = (isTransfer && transferMissingTarget) ||
+        item.isDuplicate ||
+        item.confidence == ConfidenceLevel.low;
+
+    return Opacity(
+      opacity: item.selected ? 1.0 : 0.55,
+      child: ColoredBox(
+        color: isInvalidTransfer
+            ? AppColors.dangerSoft.withValues(alpha: 0.45)
+            : Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(4, 12, 4, 12),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                Checkbox(
+                  value: item.selected,
+                  onChanged: (_) => onToggle(),
+                  visualDensity: VisualDensity.compact,
                 ),
-              ),
-            ],
+                const SizedBox(width: 4),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        item.title,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: textTheme.bodyMedium?.copyWith(
+                          fontWeight: FontWeight.w500,
+                          color: AppColors.textPrimary,
+                        ),
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        metaParts.join(' · '),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTypography.tabularFigures(
+                          textTheme.bodySmall!.copyWith(
+                            color: AppColors.textSecondary,
+                          ),
+                        ),
+                      ),
+                      if (hasExceptionTag) ...[
+                        const SizedBox(height: 6),
+                        Wrap(
+                          spacing: 6,
+                          runSpacing: 4,
+                          children: [
+                            if (isTransfer && transferMissingTarget)
+                              const _StatusTag(
+                                label: 'Pilih tujuan transfer',
+                                backgroundColor: AppColors.dangerSoft,
+                                textColor: AppColors.danger,
+                              ),
+                            if (item.isDuplicate)
+                              const _StatusTag(
+                                label: 'Duplikat',
+                                backgroundColor: AppColors.warningSoft,
+                                textColor: AppColors.warning,
+                              ),
+                            if (item.confidence == ConfidenceLevel.low)
+                              const _StatusTag(
+                                label: 'Perlu dicek',
+                                backgroundColor: AppColors.elevated,
+                                textColor: AppColors.warning,
+                              ),
+                          ],
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                AmountText(
+                  item.amount,
+                  showSign: isIncome,
+                  isPositive: isIncome,
+                  isNegative: !isIncome && !isTransfer,
+                  style: textTheme.bodyMedium?.copyWith(
+                    fontWeight: FontWeight.w600,
+                  ),
+                  color: amountColor,
+                ),
+                const SizedBox(width: 2),
+                IconButton(
+                  tooltip: 'Edit transaksi',
+                  onPressed: onTap,
+                  visualDensity: VisualDensity.compact,
+                  constraints: const BoxConstraints(
+                    minWidth: 36,
+                    minHeight: 36,
+                  ),
+                  padding: const EdgeInsets.all(6),
+                  icon: const Icon(
+                    Icons.edit_outlined,
+                    size: 18,
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -1045,8 +1037,8 @@ class _ParsedTransactionRow extends StatelessWidget {
   }
 }
 
-class _StatusPill extends StatelessWidget {
-  const _StatusPill({
+class _StatusTag extends StatelessWidget {
+  const _StatusTag({
     required this.label,
     required this.backgroundColor,
     required this.textColor,
@@ -1059,16 +1051,15 @@ class _StatusPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
       decoration: BoxDecoration(
         color: backgroundColor,
-        borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: textColor.withValues(alpha: 0.25)),
+        borderRadius: BorderRadius.circular(6),
       ),
       child: Text(
         label,
         style: TextStyle(
-          fontSize: 11,
+          fontSize: 10.5,
           fontWeight: FontWeight.w500,
           color: textColor,
         ),

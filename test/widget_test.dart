@@ -101,18 +101,42 @@ void main() {
     tester,
   ) async {
     await seedWallets();
+    final wallets = await walletRepo.getWallets();
+    final txRepo = TransactionRepository(db);
+    await txRepo.createTransaction(
+      TransactionDraft(
+        walletId: wallets.first.id,
+        type: 'expense',
+        amount: 25000,
+        title: 'Kopi',
+        occurredAt: DateTime.now(),
+        source: 'manual',
+      ),
+    );
+
     await tester.pumpWidget(buildApp());
     await _pumpUntilSettled(tester);
 
     expect(find.byIcon(Icons.visibility_outlined), findsOneWidget);
     expect(find.text('Rp ••••••'), findsNothing);
+    expect(find.textContaining('25.000'), findsWidgets);
 
     await tester.tap(find.byIcon(Icons.visibility_outlined));
     await _pumpUntilSettled(tester);
 
     expect(find.byIcon(Icons.visibility_off_outlined), findsOneWidget);
     expect(find.text('Rp ••••••'), findsWidgets);
+    // Transaction row amounts stay visible on Beranda even when balances are hidden.
+    expect(find.textContaining('25.000'), findsWidgets);
     expect(await prefs.getBool(AppPreferenceKeys.hideBalance), isTrue);
+
+    // Transaction row amounts also stay visible on Riwayat.
+    await tester.tap(find.text('Riwayat'));
+    await _pumpUntilSettled(tester);
+    expect(find.textContaining('25.000'), findsWidgets);
+
+    await tester.tap(find.text('Beranda'));
+    await _pumpUntilSettled(tester);
 
     await tester.tap(find.byIcon(Icons.visibility_off_outlined));
     await _pumpUntilSettled(tester);

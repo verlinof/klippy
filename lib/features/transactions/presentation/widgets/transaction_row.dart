@@ -43,7 +43,7 @@ class TransactionRow extends StatelessWidget {
         ? AppColors.inflow
         : isTransfer
             ? AppColors.accent
-            : const Color(0xFFC7CCD6);
+            : AppColors.iconMuted;
 
     final amountColor = isIncome
         ? AppColors.inflow

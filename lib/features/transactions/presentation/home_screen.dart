@@ -227,7 +227,10 @@ class HomeScreen extends ConsumerWidget {
                         final wallet = wallets[index];
                         return Material(
                           color: AppColors.surface,
-                          borderRadius: BorderRadius.circular(12),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                            side: const BorderSide(color: AppColors.border),
+                          ),
                           clipBehavior: Clip.antiAlias,
                           child: InkWell(
                             onTap: () {
@@ -352,7 +355,6 @@ class HomeScreen extends ConsumerWidget {
                       _buildGroupedSections(
                         context: context,
                         items: recent,
-                        hideAmount: hideBalance,
                       ),
                     ),
                   ),
@@ -367,7 +369,6 @@ class HomeScreen extends ConsumerWidget {
   List<Widget> _buildGroupedSections({
     required BuildContext context,
     required List<TransactionItem> items,
-    required bool hideAmount,
   }) {
     final now = DateTime.now();
     final grouped = <String, List<TransactionItem>>{};
@@ -401,7 +402,6 @@ class HomeScreen extends ConsumerWidget {
         widgets.add(
           TransactionRow(
             item: groupItems[j],
-            hideAmount: hideAmount,
             horizontalPadding: 20,
             showDivider: j < groupItems.length - 1,
             onTap: () => ManualEntrySheet.show(

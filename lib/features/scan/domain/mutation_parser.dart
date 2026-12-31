@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:uuid/uuid.dart';
 
+import '../../../core/utils/mutation_title_formatter.dart';
 import 'ocr_models.dart';
 
 class MutationParser {
@@ -126,10 +127,6 @@ class MutationParser {
     r'\b(anda\s+telah\s+mencapai\s+akhir|akhir\s+mutasi|akhir\s+transaksi|tidak\s+ada\s+transaksi\s+lagi|e[\-\s]?statement)\b',
     caseSensitive: false,
   );
-  static final RegExp _genericTitlePattern = RegExp(
-    r'^(?:lainnya|other)$',
-    caseSensitive: false,
-  );
   static final RegExp _summaryBannerLabelPattern = RegExp(
     r'^(?:total\s+)?(?:pemasukan|pengeluaran|selisih|uang\s+masuk|uang\s+keluar|ringkasan|saldo)(?:\s+bulan\s+ini|\s+rekening|\s+aktif)?\s*:?$',
     caseSensitive: false,
@@ -183,6 +180,8 @@ class MutationParser {
         : heights[heights.length ~/ 2];
 
     final items = <ParsedTransaction>[];
+    final itemLabels = <String>[];
+    final itemSubtitles = <String>[];
     final itemHasExplicitDirection = <bool>[];
     var skippedFailedCount = 0;
     var pendingText = <String>[];
@@ -210,6 +209,8 @@ class MutationParser {
           );
           if (items.isNotEmpty && onlyHeaderCardItems) {
             items.clear();
+            itemLabels.clear();
+            itemSubtitles.clear();
             itemHasExplicitDirection.clear();
           }
           sawSectionHeader = true;
@@ -265,6 +266,12 @@ class MutationParser {
           // If this row is a trailing status line for the preceding item (GoPay style), drop it.
           if (items.isNotEmpty && metadataOnly) {
             items.removeLast();
+            if (itemLabels.isNotEmpty) {
+              itemLabels.removeLast();
+            }
+            if (itemSubtitles.isNotEmpty) {
+              itemSubtitles.removeLast();
+            }
             if (itemHasExplicitDirection.isNotEmpty) {
               itemHasExplicitDirection.removeLast();
             }
@@ -322,27 +329,36 @@ class MutationParser {
 
         // Attach subtitle lines sitting directly beneath the just-emitted transaction
         // (e.g. wondr "DANA · 628821  Berhasil", Livin' "Pengkreditan gaji",
-        // or ATM location lines) into `note` (deskripsi), promoting to `title`
-        // only when the current title is a generic placeholder like "Lainnya".
+        // or ATM location lines) by combining label + first 3-4 words into `title`.
+        // Keep `note` empty and match category keywords against the full text.
         if (canAttachToLast &&
             items.isNotEmpty &&
             cleanedSubtitle.isNotEmpty &&
             (hasStatusBadge || withinSubtitleGap)) {
           final last = items.removeLast();
-          final merged = _attachSubtitle(
-            title: last.title,
-            note: last.note,
+          final lastIndex = items.length;
+          final baseLabel = itemLabels[lastIndex];
+          final existingSub = itemSubtitles[lastIndex];
+          final nextSub = _appendSubtitle(
+            label: baseLabel,
+            existingSubtitle: existingSub,
             subtitle: cleanedSubtitle,
           );
+          itemSubtitles[lastIndex] = nextSub;
+
+          final formattedTitle = MutationTitleFormatter.combine(
+            label: baseLabel,
+            description: nextSub,
+          );
           final matchedRule = _matchCategory(
-            title: '${merged.title} ${merged.note}'.trim(),
+            title: '$baseLabel $nextSub'.trim(),
             type: last.type,
             rules: keywordRules,
           );
           items.add(
             last.copyWith(
-              title: merged.title,
-              note: merged.note,
+              title: formattedTitle,
+              note: '',
               categoryId: matchedRule?.categoryId ?? last.categoryId,
               categoryName: matchedRule?.categoryName ?? last.categoryName,
               rawLine: '${last.rawLine} | $rowText',
@@ -427,6 +443,8 @@ class MutationParser {
           rawLine: combinedRawLine,
         ),
       );
+      itemLabels.add(effectiveTitle);
+      itemSubtitles.add('');
       itemHasExplicitDirection.add(
         selectedAmount.explicitDirection != null || parsedDate != null,
       );
@@ -581,25 +599,19 @@ class MutationParser {
     return monthCount >= 2;
   }
 
-  static ({String title, String note}) _attachSubtitle({
-    required String title,
-    required String note,
+  static String _appendSubtitle({
+    required String label,
+    required String existingSubtitle,
     required String subtitle,
   }) {
     final cleanSub = _collapseSpaces(subtitle).trim();
-    if (cleanSub.isEmpty) return (title: title, note: note);
-    final cleanTitle = _collapseSpaces(title).trim();
-    final cleanNote = _collapseSpaces(note).trim();
-
-    if (cleanTitle.isEmpty || _genericTitlePattern.hasMatch(cleanTitle)) {
-      return (title: cleanSub, note: cleanNote);
+    if (cleanSub.isEmpty) return existingSubtitle;
+    final lowerSub = cleanSub.toLowerCase();
+    if (label.toLowerCase().contains(lowerSub) ||
+        existingSubtitle.toLowerCase().contains(lowerSub)) {
+      return existingSubtitle;
     }
-    if (cleanTitle.toLowerCase().contains(cleanSub.toLowerCase()) ||
-        cleanNote.toLowerCase().contains(cleanSub.toLowerCase())) {
-      return (title: cleanTitle, note: cleanNote);
-    }
-    final nextNote = cleanNote.isEmpty ? cleanSub : '$cleanNote · $cleanSub';
-    return (title: cleanTitle, note: nextNote);
+    return existingSubtitle.isEmpty ? cleanSub : '$existingSubtitle · $cleanSub';
   }
 
   static bool _isHardHeader(String rowText, List<_AmountCandidate> amounts) {

@@ -274,30 +274,30 @@ void main() {
 
       expect(result.items, hasLength(6));
 
-      expect(result.items[0].title, 'E-Wallet');
-      expect(result.items[0].note, 'DANA · 628821');
+      expect(result.items[0].title, 'E-Wallet - DANA');
+      expect(result.items[0].note, isEmpty);
       expect(result.items[0].amount, 350000);
       expect(result.items[0].type, 'expense');
       expect(result.items[0].occurredAt, refDate);
 
-      expect(result.items[1].title, 'Transfer');
-      expect(result.items[1].note, 'BNI · TEGAR HADMAYUARDI');
+      expect(result.items[1].title, 'Transfer - BNI TEGAR HADMAYUARDI');
+      expect(result.items[1].note, isEmpty);
       expect(result.items[1].amount, 100000);
       expect(result.items[1].type, 'expense');
       expect(result.items[1].occurredAt, refDate);
 
-      expect(result.items[2].title, 'E-Wallet');
-      expect(result.items[2].note, 'DANA · 62815');
+      expect(result.items[2].title, 'E-Wallet - DANA');
+      expect(result.items[2].note, isEmpty);
       expect(result.items[2].amount, 400325);
       expect(result.items[2].occurredAt, refDate);
 
-      expect(result.items[3].title, 'Transfer');
-      expect(result.items[3].note, 'BNI · Ibu PUJIANTI');
+      expect(result.items[3].title, 'Transfer - BNI Ibu PUJIANTI');
+      expect(result.items[3].note, isEmpty);
       expect(result.items[3].amount, 3116000);
       expect(result.items[3].occurredAt, refDate);
 
-      expect(result.items[4].title, 'E-Wallet');
-      expect(result.items[4].note, 'DANA · 62821');
+      expect(result.items[4].title, 'E-Wallet - DANA');
+      expect(result.items[4].note, isEmpty);
       expect(result.items[4].amount, 100000);
       expect(result.items[4].occurredAt, refDate);
 
@@ -350,11 +350,8 @@ void main() {
       expect(result.items[0].categoryId, 'cat-salary');
       expect(result.items[0].occurredAt, refDate);
 
-      expect(result.items[1].title, 'Tarik Tunai');
-      expect(
-        result.items[1].note,
-        'Penarikan tunai di ATM · BANK MANDIRI MLG ID MORODADIPRIMA 01',
-      );
+      expect(result.items[1].title, 'Tarik Tunai - Penarikan tunai di ATM');
+      expect(result.items[1].note, isEmpty);
       expect(result.items[1].amount, 1400000);
       expect(result.items[1].type, 'expense');
       expect(result.items[1].occurredAt, refDate);

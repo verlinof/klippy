@@ -55,8 +55,7 @@ class AddActionSheet extends ConsumerWidget {
                     iconColor: AppColors.accent,
                     iconBackground: AppColors.accentSoft,
                     title: 'Scan mutasi',
-                    subtitle:
-                        'Baca daftar transaksi dari screenshot BNI, Mandiri, atau GoPay',
+                    subtitle: 'Screenshot BNI, Mandiri, atau GoPay',
                     onTap: () async {
                       final navigator = Navigator.of(context);
                       final messenger = ScaffoldMessenger.of(context);
@@ -77,11 +76,10 @@ class AddActionSheet extends ConsumerWidget {
                   const Divider(height: 1, indent: 64, color: AppColors.border),
                   _ActionTile(
                     icon: Icons.picture_as_pdf_outlined,
-                    iconColor: AppColors.warning,
-                    iconBackground: AppColors.warningSoft,
+                    iconColor: AppColors.textPrimary,
+                    iconBackground: AppColors.surface,
                     title: 'Import PDF mutasi',
-                    subtitle:
-                        'Baca file PDF laporan mutasi (termasuk yang ber-password)',
+                    subtitle: 'PDF laporan mutasi, termasuk ber-password',
                     onTap: () async {
                       final navigator = Navigator.of(context);
                       final messenger = ScaffoldMessenger.of(context);
@@ -102,8 +100,8 @@ class AddActionSheet extends ConsumerWidget {
                   const Divider(height: 1, indent: 64, color: AppColors.border),
                   _ActionTile(
                     icon: Icons.edit_outlined,
-                    iconColor: AppColors.inflow,
-                    iconBackground: AppColors.inflowSoft,
+                    iconColor: AppColors.textPrimary,
+                    iconBackground: AppColors.surface,
                     title: 'Input manual',
                     subtitle: 'Catat pengeluaran, pemasukan, atau transfer',
                     onTap: () {
@@ -155,7 +153,6 @@ class _ActionTile extends StatelessWidget {
               decoration: BoxDecoration(
                 color: iconBackground,
                 borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: iconColor.withValues(alpha: 0.25)),
               ),
               child: Icon(icon, color: iconColor, size: 20),
             ),

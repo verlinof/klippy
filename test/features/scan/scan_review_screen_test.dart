@@ -210,11 +210,13 @@ void main() {
       await tester.tap(find.text('BNI'));
       await _pumpUntilSettled(tester);
 
-      // Tap the first parsed row to open ScanRowEditSheet.
-      await tester.tap(find.textContaining('Kopi Kenangan'));
+      // Explicit edit button is visible on each parsed row and opens ScanRowEditSheet.
+      expect(find.byTooltip('Edit transaksi'), findsNWidgets(2));
+      await tester.tap(find.byTooltip('Edit transaksi').first);
       await _pumpUntilSettled(tester);
 
       expect(find.text('Edit transaksi'), findsOneWidget);
+      expect(find.text('Catatan (opsional)'), findsNothing);
 
       await tester.tap(find.text('Transfer'));
       await _pumpUntilSettled(tester);
@@ -231,7 +233,7 @@ void main() {
       await tester.tap(find.text('Simpan perubahan'));
       await _pumpUntilSettled(tester);
 
-      expect(find.text('Transfer → GoPay'), findsOneWidget);
+      expect(find.textContaining('Transfer → GoPay'), findsOneWidget);
     },
   );
 

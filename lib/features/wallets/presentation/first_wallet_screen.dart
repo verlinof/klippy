@@ -78,131 +78,276 @@ class _FirstWalletScreenState extends ConsumerState<FirstWalletScreen> {
 
     return Scaffold(
       body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(20, 24, 20, 28),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 420),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  const Align(
-                    alignment: Alignment.centerLeft,
-                    child: KlippyLogo(size: 52),
-                  ),
-                  const SizedBox(height: 18),
-                  Text(
-                    'Buat dompet pertamamu',
-                    style: textTheme.headlineSmall,
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    'Catat mulai dari rekening, e-wallet, atau uang tunai utama. Kamu bisa tambah dompet dan kategori lain kapan saja.',
-                    style: textTheme.bodyMedium?.copyWith(
-                      color: AppColors.textSecondary,
-                      height: 1.45,
-                    ),
-                  ),
-                  const SizedBox(height: 24),
-                  Container(
-                    padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(
-                      color: AppColors.surface,
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(color: AppColors.border),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Text('Nama dompet', style: textTheme.labelMedium),
-                        const SizedBox(height: 6),
-                        TextField(
-                          controller: _nameController,
-                          textCapitalization: TextCapitalization.words,
-                          textInputAction: TextInputAction.next,
-                          onChanged: (_) {
-                            if (_nameError != null) {
-                              setState(() => _nameError = null);
-                            }
-                          },
-                          decoration: InputDecoration(
-                            hintText: 'Contoh: Rekening Utama, Bank 1, Cash',
-                            errorText: _nameError,
+        bottom: false,
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            return SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(24, 20, 24, 28),
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 440),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      // Brand row
+                      Row(
+                        children: [
+                          const KlippyLogo(size: 32),
+                          const SizedBox(width: 10),
+                          Text(
+                            'Klippy',
+                            style: textTheme.titleLarge?.copyWith(
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: -0.4,
+                            ),
                           ),
-                        ),
-                        const SizedBox(height: 16),
-                        Text('Jenis dompet', style: textTheme.labelMedium),
-                        const SizedBox(height: 8),
-                        Wrap(
-                          spacing: 8,
-                          runSpacing: 8,
-                          children: [
-                            for (final item in _kinds)
-                              ChoiceChip(
-                                selected: _kind == item.key,
-                                avatar: Icon(
-                                  CategoryIcon.resolve(item.key),
-                                  size: 16,
-                                  color: _kind == item.key
-                                      ? AppColors.accent
-                                      : AppColors.textSecondary,
-                                ),
-                                label: Text(item.label),
-                                selectedColor: AppColors.accentSoft,
-                                side: BorderSide(
-                                  color: _kind == item.key
-                                      ? AppColors.accent
-                                      : AppColors.border,
-                                ),
-                                labelStyle: textTheme.labelMedium?.copyWith(
-                                  color: _kind == item.key
-                                      ? AppColors.accent
-                                      : AppColors.textPrimary,
-                                  fontWeight: _kind == item.key
-                                      ? FontWeight.w600
-                                      : FontWeight.w500,
-                                ),
-                                onSelected: (_) =>
-                                    setState(() => _kind = item.key),
-                              ),
-                          ],
-                        ),
-                        const SizedBox(height: 16),
-                        Text(
-                          'Saldo awal (opsional)',
-                          style: textTheme.labelMedium,
-                        ),
-                        const SizedBox(height: 6),
-                        TextField(
-                          controller: _balanceController,
-                          keyboardType: TextInputType.number,
-                          inputFormatters: [_FirstWalletRupiahFormatter()],
-                          style: AppTypography.tabularFigures(
-                            textTheme.titleMedium!,
-                          ),
-                          decoration: InputDecoration(
-                            prefixText: 'Rp ',
-                            prefixStyle: AppTypography.tabularFigures(
-                              textTheme.titleMedium!.copyWith(
+                          const Spacer(),
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(
+                                Icons.lock_outline_rounded,
+                                size: 13,
                                 color: AppColors.textSecondary,
                               ),
+                              const SizedBox(width: 4),
+                              Text(
+                                '100% offline',
+                                style: textTheme.bodySmall?.copyWith(
+                                  color: AppColors.textSecondary,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                      SizedBox(height: constraints.maxHeight > 680 ? 52 : 32),
+
+                      // Hero heading directly on open canvas
+                      Text(
+                        'Buat dompet pertamamu',
+                        style: textTheme.displaySmall?.copyWith(
+                          fontSize: 28,
+                          fontWeight: FontWeight.w700,
+                          height: 1.18,
+                          letterSpacing: -0.7,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        'Mulai dari rekening, e-wallet, atau tunai utamamu.',
+                        style: textTheme.bodyLarge?.copyWith(
+                          color: AppColors.textSecondary,
+                          height: 1.4,
+                        ),
+                      ),
+                      const SizedBox(height: 36),
+
+                      // Wallet name
+                      Text(
+                        'Nama dompet',
+                        style: textTheme.labelMedium?.copyWith(
+                          color: AppColors.textSecondary,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      TextField(
+                        controller: _nameController,
+                        textCapitalization: TextCapitalization.words,
+                        textInputAction: TextInputAction.next,
+                        style: textTheme.bodyLarge,
+                        onChanged: (_) {
+                          if (_nameError != null) {
+                            setState(() => _nameError = null);
+                          }
+                        },
+                        decoration: InputDecoration(
+                          hintText: 'Misal: BNI, Mandiri, GoPay',
+                          errorText: _nameError,
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 16,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 24),
+
+                      // Symmetrical 4-column kind selector
+                      Text(
+                        'Jenis dompet',
+                        style: textTheme.labelMedium?.copyWith(
+                          color: AppColors.textSecondary,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Row(
+                        children: [
+                          for (var i = 0; i < _kinds.length; i++) ...[
+                            if (i > 0) const SizedBox(width: 8),
+                            Expanded(
+                              child: _KindTile(
+                                icon: CategoryIcon.resolve(_kinds[i].key),
+                                label: _kinds[i].label,
+                                selected: _kind == _kinds[i].key,
+                                onTap: () =>
+                                    setState(() => _kind = _kinds[i].key),
+                              ),
                             ),
-                            hintText: '0',
+                          ],
+                        ],
+                      ),
+                      const SizedBox(height: 24),
+
+                      // Initial balance with hero tabular numerals
+                      Text(
+                        'Saldo awal (opsional)',
+                        style: textTheme.labelMedium?.copyWith(
+                          color: AppColors.textSecondary,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      TextField(
+                        controller: _balanceController,
+                        keyboardType: TextInputType.number,
+                        textInputAction: TextInputAction.done,
+                        onSubmitted: (_) {
+                          if (!_isSaving) _submit();
+                        },
+                        inputFormatters: [_FirstWalletRupiahFormatter()],
+                        style: AppTypography.tabularFigures(
+                          textTheme.titleLarge!.copyWith(
+                            fontSize: 20,
+                            fontWeight: FontWeight.w600,
                           ),
                         ),
-                        const SizedBox(height: 20),
-                        FilledButton(
-                          onPressed: _isSaving ? null : _submit,
-                          child: Text(
-                            _isSaving ? 'Menyimpan...' : 'Mulai pakai Klippy',
+                        decoration: InputDecoration(
+                          prefixIcon: Padding(
+                            padding: const EdgeInsets.only(left: 16, right: 6),
+                            child: Text(
+                              'Rp',
+                              style: AppTypography.tabularFigures(
+                                textTheme.titleLarge!.copyWith(
+                                  fontSize: 20,
+                                  fontWeight: FontWeight.w600,
+                                  color: AppColors.textSecondary,
+                                ),
+                              ),
+                            ),
+                          ),
+                          prefixIconConstraints: const BoxConstraints(
+                            minWidth: 0,
+                            minHeight: 0,
+                          ),
+                          hintText: '0',
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 16,
                           ),
                         ),
-                      ],
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            );
+          },
+        ),
+      ),
+      bottomNavigationBar: SafeArea(
+        top: false,
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(
+            24,
+            12,
+            24,
+            24 + MediaQuery.viewInsetsOf(context).bottom,
+          ),
+          child: Center(
+            heightFactor: 1,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 440),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  FilledButton(
+                    onPressed: _isSaving ? null : _submit,
+                    style: FilledButton.styleFrom(
+                      minimumSize: const Size.fromHeight(52),
+                    ),
+                    child: Text(
+                      _isSaving ? 'Menyimpan...' : 'Mulai pakai Klippy',
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  Text(
+                    'Data tersimpan lokal di HP. Tanpa akun, tanpa server.',
+                    textAlign: TextAlign.center,
+                    style: textTheme.bodySmall?.copyWith(
+                      color: AppColors.textSecondary,
                     ),
                   ),
                 ],
               ),
             ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _KindTile extends StatelessWidget {
+  const _KindTile({
+    required this.icon,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final fg = selected ? AppColors.accent : AppColors.textSecondary;
+
+    return Material(
+      color: selected ? AppColors.accentSoft : AppColors.inputFill,
+      borderRadius: BorderRadius.circular(13),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(13),
+        child: Container(
+          padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 4),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(13),
+            border: Border.all(
+              color: selected ? AppColors.accent : AppColors.inputBorder,
+              width: selected ? 1.5 : 1.2,
+            ),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, size: 20, color: fg),
+              const SizedBox(height: 6),
+              Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                      color:
+                          selected ? AppColors.textPrimary : AppColors.textSecondary,
+                      fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+                    ),
+              ),
+            ],
           ),
         ),
       ),

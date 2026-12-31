@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:uuid/uuid.dart';
 
+import '../../../core/utils/mutation_title_formatter.dart';
 import '../../scan/domain/ocr_models.dart';
 import '../data/pdf_statement_service.dart';
 
@@ -821,16 +822,21 @@ class BniPdfParser {
         .toList();
 
     final String title;
-    final String note;
+    final String keywordSource;
     if (cleanedDetails.length >= 2) {
-      note = cleanedDetails.first;
-      title = cleanedDetails.skip(1).join(' ');
+      final label = cleanedDetails.first;
+      final description = cleanedDetails.skip(1).join(' ');
+      title = MutationTitleFormatter.combine(
+        label: label,
+        description: description,
+      );
+      keywordSource = '$label $description'.trim();
     } else if (cleanedDetails.length == 1) {
       title = cleanedDetails.first;
-      note = '';
+      keywordSource = title;
     } else {
       title = 'Transaksi';
-      note = '';
+      keywordSource = '';
     }
 
     final type = draft.explicitType ?? 'expense';
@@ -844,7 +850,7 @@ class BniPdfParser {
     );
 
     final matchedRule = _matchCategory(
-      text: '$title $note'.trim(),
+      text: keywordSource,
       type: type,
       rules: keywordRules,
     );
@@ -857,7 +863,7 @@ class BniPdfParser {
       tx: ParsedTransaction(
         id: _uuid.v4(),
         title: title,
-        note: note,
+        note: '',
         amount: amount,
         type: type,
         categoryId: matchedRule?.categoryId,

@@ -36,7 +36,10 @@ class SettingsScreen extends ConsumerWidget {
             ),
             Material(
               color: AppColors.surface,
-              borderRadius: BorderRadius.circular(14),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+                side: const BorderSide(color: AppColors.border),
+              ),
               clipBehavior: Clip.antiAlias,
               child: Column(
                 children: [
@@ -120,7 +123,10 @@ class SettingsScreen extends ConsumerWidget {
             ),
             Material(
               color: AppColors.surface,
-              borderRadius: BorderRadius.circular(14),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+                side: const BorderSide(color: AppColors.border),
+              ),
               clipBehavior: Clip.antiAlias,
               child: Column(
                 children: [

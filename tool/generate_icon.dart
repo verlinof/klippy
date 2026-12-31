@@ -3,7 +3,8 @@ import 'dart:math' as math;
 
 import 'package:image/image.dart' as img;
 
-/// Generates supersampled anti-aliased PNG launcher icons matching
+/// Generates supersampled anti-aliased PNG launcher icons on an
+/// Instagram-style rounded squircle (`rx ≈ 24%`), matching
 /// `res/drawable/ic_launcher_foreground.xml` and `ic_launcher_background.xml`.
 void main() {
   const superSize = 1024;
@@ -14,6 +15,7 @@ void main() {
     iconDir.createSync(recursive: true);
   }
   File('assets/icon/klippy_icon.png').writeAsBytesSync(img.encodePng(master));
+  stdout.writeln('Generated assets/icon/klippy_icon.png (${superSize}x$superSize)');
 
   const densities = {
     'mdpi': 48,
@@ -39,15 +41,13 @@ void main() {
 
 img.Image _renderIcon(int size) {
   // Coordinates defined on the same 108x108 viewport as Android adaptive icon.
-  final out = img.Image(width: size, height: size);
+  final out = img.Image(width: size, height: size, numChannels: 4);
   final scale = size / 108.0;
 
-  // Colors matching Klippy Graphite palette.
-  const bg = (20, 23, 29); // #14171D
-  const plate = (29, 34, 43); // #1D222B
-  const plateBorder = (47, 54, 68); // #2F3644
-  const white = (242, 244, 247); // #F2F4F7
-  const cobalt = (82, 148, 255); // #5294FF
+  // Colors matching Klippy Notion Dark palette.
+  const bg = (25, 25, 25); // #191919
+  const white = (236, 236, 235); // #ECECEB
+  const blue = (35, 131, 226); // #2383E2
 
   // Signed distance helpers for crisp anti-aliased rendering.
   double sdRoundBox(double px, double py, double cx, double cy, double hx,
@@ -89,37 +89,31 @@ img.Image _renderIcon(int size) {
     final py = (y + 0.5) / scale;
     for (var x = 0; x < size; x++) {
       final px = (x + 0.5) / scale;
+
+      // Instagram-style rounded squircle mask (rx = 26 on 108 -> ~24%).
+      final dOuter = sdRoundBox(px, py, 54, 54, 53.5, 53.5, 26);
+      final outerAlpha = ((aa - dOuter) / (2 * aa)).clamp(0.0, 1.0);
+      if (outerAlpha <= 0) continue;
+
       var col = bg;
 
-      // Subtle rounded square plate centered at (54, 54), size 64x64, r=14.
-      final dPlate = sdRoundBox(px, py, 54, 54, 31, 31, 13);
-      if (dPlate < aa) {
-        final fillAlpha = ((aa - dPlate) / (2 * aa)).clamp(0.0, 1.0);
-        col = blend(col, plate, fillAlpha);
-      }
-      final dBorder = (dPlate).abs() - 0.85;
-      if (dBorder < aa) {
-        final borderAlpha = ((aa - dBorder) / (2 * aa)).clamp(0.0, 1.0);
-        col = blend(col, plateBorder, borderAlpha);
-      }
-
-      // Off-white vertical stem: (40, 36) -> (40, 72), radius 4.4
-      final dStem = sdSegment(px, py, 40, 36, 40, 72) - 4.4;
+      // Warm off-white vertical stem: (41, 35) -> (41, 73), strokeWidth 8.2 (r=4.1).
+      final dStem = sdSegment(px, py, 41, 35, 41, 73) - 4.1;
       if (dStem < aa) {
         final a = ((aa - dStem) / (2 * aa)).clamp(0.0, 1.0);
         col = blend(col, white, a);
       }
 
-      // Cobalt geometric clip-chevron: (69, 36) -> (52, 54) -> (69, 72), radius 4.4
-      final dTop = sdSegment(px, py, 69, 36, 52, 54) - 4.4;
-      final dBot = sdSegment(px, py, 52, 54, 69, 72) - 4.4;
+      // Notion blue geometric clip-chevron: (67, 35) -> (52, 54) -> (67, 73), r=4.1.
+      final dTop = sdSegment(px, py, 67, 35, 52, 54) - 4.1;
+      final dBot = sdSegment(px, py, 52, 54, 67, 73) - 4.1;
       final dChev = math.min(dTop, dBot);
       if (dChev < aa) {
         final a = ((aa - dChev) / (2 * aa)).clamp(0.0, 1.0);
-        col = blend(col, cobalt, a);
+        col = blend(col, blue, a);
       }
 
-      out.setPixelRgb(x, y, col.$1, col.$2, col.$3);
+      out.setPixelRgba(x, y, col.$1, col.$2, col.$3, (outerAlpha * 255).round());
     }
   }
 

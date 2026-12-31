@@ -1,32 +1,37 @@
 import 'package:material_ui/material_ui.dart';
 
-/// Restrained Obsidian-Neutral color tokens for Klippy (Operate mode).
+/// Warm Notion-inspired Dark color tokens for Klippy.
 ///
-/// Color carries meaning only: neutral ink and hairline rules handle structure;
-/// accent marks primary actions and active selection; emerald marks inflow;
-/// red marks destructive actions and errors.
+/// Built on warm charcoal surfaces (`#191919` / `#202020`) with crisp hairline
+/// borders (`#323232` / `#424242`) so every input, control, and ledger block
+/// reads clearly without cold blue-grey wash.
 abstract final class AppColors {
-  // Neutral canvas & tonal elevation (low saturation, no blue-navy wash).
-  static const Color background = Color(0xFF0E1013);
-  static const Color surface = Color(0xFF16191F);
-  static const Color elevated = Color(0xFF1E222A);
-  static const Color border = Color(0xFF252932);
+  // Warm charcoal canvas & tonal elevation (Notion Dark).
+  static const Color background = Color(0xFF191919);
+  static const Color surface = Color(0xFF202020);
+  static const Color elevated = Color(0xFF282828);
+  static const Color inputFill = Color(0xFF242424);
+  static const Color border = Color(0xFF323232);
+  static const Color inputBorder = Color(0xFF424242);
 
-  // Typography hierarchy (>= 4.5:1 contrast on background and surface).
-  static const Color textPrimary = Color(0xFFF3F4F6);
-  static const Color textSecondary = Color(0xFF8F96A3);
+  // Warm paper-like typography hierarchy (>= 4.5:1 contrast).
+  static const Color textPrimary = Color(0xFFECECEB);
+  static const Color textSecondary = Color(0xFF9B9A97);
+  static const Color iconMuted = Color(0xFFC9C8C4);
 
-  // Single restrained primary accent (actions & active selection only).
-  static const Color accent = Color(0xFF4D8DFF);
-  static const Color accentSoft = Color(0xFF17243A);
+  // Notion editorial blue accent (solid for primary CTAs, bright for text/focus).
+  static const Color accent = Color(0xFF529CCA);
+  static const Color accentSolid = Color(0xFF2383E2);
+  static const Color onAccent = Color(0xFFFFFFFF);
+  static const Color accentSoft = Color(0xFF1D2D3B);
 
-  // Semantic state colors.
-  static const Color inflow = Color(0xFF2FB980);
-  static const Color inflowSoft = Color(0xFF12261F);
+  // Notion muted semantic tints.
+  static const Color inflow = Color(0xFF4DAB9A);
+  static const Color inflowSoft = Color(0xFF1D312C);
 
-  static const Color warning = Color(0xFFE0A44B);
-  static const Color warningSoft = Color(0xFF2B2214);
+  static const Color warning = Color(0xFFE2A93B);
+  static const Color warningSoft = Color(0xFF342A18);
 
-  static const Color danger = Color(0xFFE56464);
-  static const Color dangerSoft = Color(0xFF2B181A);
+  static const Color danger = Color(0xFFE06C65);
+  static const Color dangerSoft = Color(0xFF362020);
 }

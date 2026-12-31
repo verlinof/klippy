@@ -102,7 +102,7 @@ class _KlippyBottomBar extends StatelessWidget {
                   child: Tooltip(
                     message: 'Tambah transaksi',
                     child: Material(
-                      color: AppColors.accent,
+                      color: AppColors.accentSolid,
                       borderRadius: BorderRadius.circular(12),
                       child: InkWell(
                         onTap: onAddTap,
@@ -111,8 +111,8 @@ class _KlippyBottomBar extends StatelessWidget {
                           width: 44,
                           height: 40,
                           child: Icon(
-                            Icons.add_outlined,
-                            color: Color(0xFF0A1424),
+                            Icons.add_rounded,
+                            color: AppColors.onAccent,
                             size: 24,
                           ),
                         ),

@@ -4,23 +4,17 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- Subtle inner graphite card plate for crisp depth on dark/light launchers -->
+    <!-- Warm off-white vertical stem (ledger spine / K stem), centered in 66x66 safe zone -->
     <path
-        android:fillColor="#1D222B"
-        android:strokeColor="#2F3644"
-        android:strokeWidth="1.6"
-        android:pathData="M37,23h34c7.73,0 14,6.27 14,14v34c0,7.73 -6.27,14 -14,14h-34c-7.73,0 -14,-6.27 -14,-14v-34c0,-7.73 6.27,-14 14,-14z" />
-    <!-- Primary off-white vertical stem (ledger spine / K stem) -->
-    <path
-        android:strokeColor="#F2F4F7"
-        android:strokeWidth="8.4"
+        android:strokeColor="#ECECEB"
+        android:strokeWidth="8.2"
         android:strokeLineCap="round"
-        android:pathData="M40,36 L40,72" />
-    <!-- Cobalt geometric clip-chevron (modern K / folded transaction clip) -->
+        android:pathData="M41,35 L41,73" />
+    <!-- Notion blue geometric clip-chevron -->
     <path
-        android:strokeColor="#5294FF"
-        android:strokeWidth="8.4"
+        android:strokeColor="#2383E2"
+        android:strokeWidth="8.2"
         android:strokeLineCap="round"
         android:strokeLineJoin="round"
-        android:pathData="M68,36 L52,54 L68,72" />
+        android:pathData="M67,35 L52,54 L67,73" />
 </vector>

@@ -57,7 +57,7 @@ abstract final class CategoryIcon {
         ),
       _ => const CategoryIconTone(
           background: AppColors.elevated,
-          foreground: Color(0xFFC7CCD6),
+          foreground: AppColors.iconMuted,
           border: Colors.transparent,
         ),
     };
@@ -78,7 +78,7 @@ abstract final class CategoryIcon {
       height: size,
       decoration: BoxDecoration(
         color: backgroundColor ?? resolvedTone.background,
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(9),
         border: resolvedBorder != null && resolvedBorder != Colors.transparent
             ? Border.all(color: resolvedBorder)
             : null,

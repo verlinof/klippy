@@ -43,42 +43,42 @@ class _KlippyLogoPainter extends CustomPainter {
     if (showPlate) {
       final plateRect = RRect.fromRectAndRadius(
         const Rect.fromLTWH(23, 23, 62, 62),
-        const Radius.circular(14),
+        const Radius.circular(18),
       );
       canvas.drawRRect(
         plateRect,
-        Paint()..color = const Color(0xFF1D222B),
+        Paint()..color = AppColors.surface,
       );
       canvas.drawRRect(
         plateRect,
         Paint()
           ..style = PaintingStyle.stroke
           ..strokeWidth = 1.6
-          ..color = const Color(0xFF2F3644),
+          ..color = AppColors.border,
       );
     }
 
-    // Primary off-white vertical stem (ledger spine / K stem).
+    // Warm off-white vertical stem (ledger spine / K stem).
     canvas.drawLine(
-      const Offset(40, 36),
-      const Offset(40, 72),
+      const Offset(41, 35),
+      const Offset(41, 73),
       Paint()
         ..color = AppColors.textPrimary
-        ..strokeWidth = 8.4
+        ..strokeWidth = 8.2
         ..strokeCap = StrokeCap.round,
     );
 
-    // Cobalt geometric clip-chevron.
+    // Notion blue geometric clip-chevron.
     final chevronPath = Path()
-      ..moveTo(68, 36)
+      ..moveTo(67, 35)
       ..lineTo(52, 54)
-      ..lineTo(68, 72);
+      ..lineTo(67, 73);
     canvas.drawPath(
       chevronPath,
       Paint()
-        ..color = AppColors.accent
+        ..color = AppColors.accentSolid
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 8.4
+        ..strokeWidth = 8.2
         ..strokeCap = StrokeCap.round
         ..strokeJoin = StrokeJoin.round,
     );

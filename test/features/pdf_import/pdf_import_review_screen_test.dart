@@ -153,6 +153,8 @@ void main() {
     expect(find.text('TAPLUS MUDA - 2117559713'), findsOneWidget);
     expect(find.text('Saldo cocok'), findsOneWidget);
     expect(find.text('2 dari 2 dipilih'), findsOneWidget);
+    // Verifies explicit edit button is visible on each row.
+    expect(find.byTooltip('Edit transaksi'), findsNWidgets(2));
     // Verifies CategoryIcon resolves via iconKey ('food') rather than Indonesian name ('Makanan').
     expect(find.byIcon(Icons.restaurant_outlined), findsWidgets);
 
@@ -174,7 +176,8 @@ void main() {
     expect(pdfRows, hasLength(1));
     expect(pdfRows.single.amount, 13000);
     expect(pdfRows.single.occurredAt, DateTime(2026, 11, 1, 17, 17, 2));
-    expect(pdfRows.single.note, 'Pembayaran Qris');
+    expect(pdfRows.single.title, 'Pembayaran Qris - WARTEG PUTRA GADING');
+    expect(pdfRows.single.note, isEmpty);
   });
 
   testWidgets('bulk actions select all, clear all, and skip duplicates work',

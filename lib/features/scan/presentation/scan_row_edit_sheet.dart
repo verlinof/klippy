@@ -46,7 +46,6 @@ class ScanRowEditSheet extends ConsumerStatefulWidget {
 class _ScanRowEditSheetState extends ConsumerState<ScanRowEditSheet> {
   late final TextEditingController _amountController;
   late final TextEditingController _titleController;
-  late final TextEditingController _noteController;
 
   late String _type;
   String? _toWalletId;
@@ -72,14 +71,12 @@ class _ScanRowEditSheetState extends ConsumerState<ScanRowEditSheet> {
       text: _formatDigitsWithDots(item.amount.toString()),
     );
     _titleController = TextEditingController(text: item.title);
-    _noteController = TextEditingController(text: item.note);
   }
 
   @override
   void dispose() {
     _amountController.dispose();
     _titleController.dispose();
-    _noteController.dispose();
     super.dispose();
   }
 
@@ -167,7 +164,7 @@ class _ScanRowEditSheetState extends ConsumerState<ScanRowEditSheet> {
       categoryName: isTransfer ? null : _categoryName,
       clearCategory: isTransfer || _categoryId == null,
       occurredAt: _occurredAt,
-      note: _noteController.text.trim(),
+      note: widget.item.note,
       confidence: ConfidenceLevel.high,
     );
 
@@ -296,7 +293,7 @@ class _ScanRowEditSheetState extends ConsumerState<ScanRowEditSheet> {
                 const SizedBox(height: 6),
                 TextField(
                   controller: _titleController,
-                  textInputAction: TextInputAction.next,
+                  textInputAction: TextInputAction.done,
                   textCapitalization: TextCapitalization.sentences,
                   onChanged: (_) {
                     if (_titleError != null) {
@@ -402,16 +399,19 @@ class _ScanRowEditSheetState extends ConsumerState<ScanRowEditSheet> {
                 const SizedBox(height: 6),
                 InkWell(
                   onTap: _pickDate,
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: BorderRadius.circular(13),
                   child: Container(
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 13,
+                      horizontal: 15,
+                      vertical: 14,
                     ),
                     decoration: BoxDecoration(
-                      color: AppColors.elevated,
-                      borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: AppColors.border),
+                      color: AppColors.inputFill,
+                      borderRadius: BorderRadius.circular(13),
+                      border: Border.all(
+                        color: AppColors.inputBorder,
+                        width: 1.2,
+                      ),
                     ),
                     child: Row(
                       children: [
@@ -436,18 +436,6 @@ class _ScanRowEditSheetState extends ConsumerState<ScanRowEditSheet> {
                         ),
                       ],
                     ),
-                  ),
-                ),
-                const SizedBox(height: 14),
-                Text('Catatan (opsional)', style: textTheme.labelMedium),
-                const SizedBox(height: 6),
-                TextField(
-                  controller: _noteController,
-                  textCapitalization: TextCapitalization.sentences,
-                  minLines: 1,
-                  maxLines: 3,
-                  decoration: const InputDecoration(
-                    hintText: 'Tambahkan keterangan singkat',
                   ),
                 ),
                 if (widget.item.rawLine.trim().isNotEmpty) ...[

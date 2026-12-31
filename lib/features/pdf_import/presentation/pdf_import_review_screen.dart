@@ -293,27 +293,38 @@ class _PdfImportReviewScreenState extends ConsumerState<PdfImportReviewScreen> {
                 else
                   SliverPadding(
                     padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
-                    sliver: SliverList.separated(
-                      itemCount: state.items.length,
-                      separatorBuilder: (_, _) => const SizedBox(height: 8),
-                      itemBuilder: (context, index) {
-                        final item = state.items[index];
-                        final hasBalanceMismatch =
-                            state.summary.mismatchedRowIds.contains(item.id);
-                        final isInvalidTransfer =
-                            _invalidTransferItemId == item.id;
-                        return _PdfTransactionRow(
-                          item: item,
-                          categoryIconKey:
-                              iconKeyByCategoryId[item.categoryId] ?? 'other',
-                          hasBalanceMismatch: hasBalanceMismatch,
-                          isInvalidTransfer: isInvalidTransfer,
-                          onToggle: () => ref
-                              .read(pdfImportControllerProvider.notifier)
-                              .toggleItem(item.id),
-                          onTap: () => _editRow(item),
-                        );
-                      },
+                    sliver: DecoratedSliver(
+                      decoration: BoxDecoration(
+                        color: AppColors.surface,
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      sliver: SliverList.separated(
+                        itemCount: state.items.length,
+                        separatorBuilder: (_, _) => const Divider(
+                          height: 1,
+                          indent: 62,
+                          endIndent: 16,
+                          color: AppColors.border,
+                        ),
+                        itemBuilder: (context, index) {
+                          final item = state.items[index];
+                          final hasBalanceMismatch =
+                              state.summary.mismatchedRowIds.contains(item.id);
+                          final isInvalidTransfer =
+                              _invalidTransferItemId == item.id;
+                          return _PdfTransactionRow(
+                            item: item,
+                            categoryIconKey:
+                                iconKeyByCategoryId[item.categoryId] ?? 'other',
+                            hasBalanceMismatch: hasBalanceMismatch,
+                            isInvalidTransfer: isInvalidTransfer,
+                            onToggle: () => ref
+                                .read(pdfImportControllerProvider.notifier)
+                                .toggleItem(item.id),
+                            onTap: () => _editRow(item),
+                          );
+                        },
+                      ),
                     ),
                   ),
               ],
@@ -370,16 +381,16 @@ class _StatementSummaryCard extends StatelessWidget {
     final matches = summary.balanceMatchesRows;
 
     return Container(
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColors.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Expanded(
                 child: Column(
@@ -393,15 +404,18 @@ class _StatementSummaryCard extends StatelessWidget {
                           fontWeight: FontWeight.w600,
                         ),
                       ),
-                    if (summary.periodLabel != null)
+                    if (summary.periodLabel != null) ...[
+                      const SizedBox(height: 2),
                       Text(
-                        'Periode: ${summary.periodLabel!}',
+                        summary.periodLabel!,
                         style: textTheme.bodySmall,
                       ),
+                    ],
                   ],
                 ),
               ),
-              if (matches != null)
+              if (matches != null) ...[
+                const SizedBox(width: 8),
                 _StatusPill(
                   label: matches
                       ? 'Saldo cocok'
@@ -415,18 +429,17 @@ class _StatementSummaryCard extends StatelessWidget {
                       ? Icons.check_circle_outline_rounded
                       : Icons.warning_amber_rounded,
                 ),
+              ],
             ],
           ),
           if (summary.openingBalance != null ||
               summary.totalIncome != null ||
               summary.totalExpense != null ||
               summary.closingBalance != null) ...[
-            const SizedBox(height: 12),
-            const Divider(height: 1, color: AppColors.border),
-            const SizedBox(height: 10),
+            const SizedBox(height: 14),
             Wrap(
-              spacing: 16,
-              runSpacing: 8,
+              spacing: 20,
+              runSpacing: 10,
               children: [
                 if (summary.openingBalance != null)
                   _SummaryMetric(
@@ -514,30 +527,19 @@ class _WalletSelectorCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
 
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(
-          color: selectedWalletId == null
-              ? AppColors.warning.withValues(alpha: 0.45)
-              : AppColors.border,
-        ),
-      ),
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             'Dompet tujuan',
-            style: textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600),
+            style: textTheme.titleSmall?.copyWith(
+              color: AppColors.textSecondary,
+              fontWeight: FontWeight.w600,
+            ),
           ),
-          const SizedBox(height: 4),
-          Text(
-            'Pilih dompet untuk mengecek duplikat dan menyimpan transaksi.',
-            style: textTheme.bodySmall,
-          ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 8),
           walletsAsync.when(
             loading: () => const SizedBox(
               height: 36,
@@ -597,27 +599,41 @@ class _BulkActionBar extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 8,
+          runSpacing: 4,
           children: [
-            Text(
-              '$selectedCount dari $totalCount dipilih',
-              style: textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600),
+            Wrap(
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 8,
+              runSpacing: 4,
+              children: [
+                Text(
+                  '$selectedCount dari $totalCount dipilih',
+                  style: AppTypography.tabularFigures(
+                    textTheme.titleSmall!.copyWith(
+                      color: AppColors.textPrimary,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+                if (duplicateCount > 0)
+                  _StatusPill(
+                    label: '$duplicateCount duplikat',
+                    color: AppColors.warning,
+                    background: AppColors.warningSoft,
+                  ),
+              ],
             ),
-            if (duplicateCount > 0) ...[
-              const SizedBox(width: 8),
-              _StatusPill(
-                label: '$duplicateCount duplikat',
-                color: AppColors.warning,
-                background: AppColors.warningSoft,
-              ),
-            ],
-            const Spacer(),
             TextButton.icon(
               onPressed: onAddManual,
               icon: const Icon(Icons.add_rounded, size: 16),
               label: const Text('Tambah'),
               style: TextButton.styleFrom(
                 visualDensity: VisualDensity.compact,
+                padding: const EdgeInsets.symmetric(horizontal: 8),
               ),
             ),
           ],
@@ -630,17 +646,20 @@ class _BulkActionBar extends StatelessWidget {
             ActionChip(
               label: const Text('Pilih semua'),
               visualDensity: VisualDensity.compact,
+              side: const BorderSide(color: AppColors.border),
               onPressed: onSelectAll,
             ),
             ActionChip(
               label: const Text('Kosongkan'),
               visualDensity: VisualDensity.compact,
+              side: const BorderSide(color: AppColors.border),
               onPressed: onDeselectAll,
             ),
             if (duplicateCount > 0)
               ActionChip(
                 label: const Text('Lewati duplikat'),
                 visualDensity: VisualDensity.compact,
+                side: const BorderSide(color: AppColors.border),
                 onPressed: onDeselectDuplicates,
               ),
           ],
@@ -672,33 +691,47 @@ class _PdfTransactionRow extends StatelessWidget {
     final textTheme = Theme.of(context).textTheme;
     final isIncome = item.type == 'income';
     final isTransfer = item.type == 'transfer';
-    final borderColor = isInvalidTransfer
-        ? AppColors.danger
-        : hasBalanceMismatch
-            ? AppColors.warning.withValues(alpha: 0.6)
-            : AppColors.border;
 
     final timeLabel =
         item.occurredAt.hour != 0 || item.occurredAt.minute != 0
-            ? ' · ${item.occurredAt.hour.toString().padLeft(2, '0')}:${item.occurredAt.minute.toString().padLeft(2, '0')}'
+            ? ' ${item.occurredAt.hour.toString().padLeft(2, '0')}:${item.occurredAt.minute.toString().padLeft(2, '0')}'
             : '';
+    final dateLabel = '${DateFormatter.shortDate(item.occurredAt)}$timeLabel';
+
+    final metaParts = <String>[
+      if (isTransfer)
+        'Transfer'
+      else if (item.categoryName != null && item.categoryName!.trim().isNotEmpty)
+        item.categoryName!.trim(),
+      dateLabel,
+    ];
+
+    final badgeBg = isIncome
+        ? AppColors.inflowSoft
+        : isTransfer
+            ? AppColors.accentSoft
+            : AppColors.elevated;
+    final badgeIconColor = isIncome
+        ? AppColors.inflow
+        : isTransfer
+            ? AppColors.accent
+            : AppColors.iconMuted;
+
+    final hasExceptions =
+        item.isDuplicate || hasBalanceMismatch || isInvalidTransfer;
 
     return Opacity(
-      opacity: item.selected ? 1.0 : 0.55,
-      child: Material(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(12),
+      opacity: item.selected ? 1.0 : 0.52,
+      child: ColoredBox(
+        color: isInvalidTransfer
+            ? AppColors.dangerSoft
+            : Colors.transparent,
         child: InkWell(
-          borderRadius: BorderRadius.circular(12),
           onTap: onTap,
-          child: Container(
-            padding: const EdgeInsets.fromLTRB(6, 10, 12, 10),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: borderColor),
-            ),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(4, 12, 6, 12),
             child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
+              crossAxisAlignment: CrossAxisAlignment.center,
               children: [
                 Checkbox(
                   value: item.selected,
@@ -706,29 +739,14 @@ class _PdfTransactionRow extends StatelessWidget {
                   visualDensity: VisualDensity.compact,
                 ),
                 const SizedBox(width: 2),
-                Container(
-                  width: 34,
-                  height: 34,
-                  margin: const EdgeInsets.only(top: 2),
-                  decoration: BoxDecoration(
-                    color: AppColors.elevated,
-                    borderRadius: BorderRadius.circular(9),
-                  ),
-                  child: Icon(
-                    isTransfer
-                        ? Icons.swap_horiz_rounded
-                        : isIncome
-                            ? Icons.south_west_rounded
-                            : CategoryIcon.resolve(categoryIconKey),
-                    size: 18,
-                    color: isIncome
-                        ? AppColors.inflow
-                        : isTransfer
-                            ? AppColors.accent
-                            : AppColors.textSecondary,
-                  ),
+                CategoryIcon.badge(
+                  isTransfer ? 'transfer' : categoryIconKey,
+                  size: 36,
+                  iconSize: 17,
+                  backgroundColor: badgeBg,
+                  iconColor: badgeIconColor,
                 ),
-                const SizedBox(width: 10),
+                const SizedBox(width: 12),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -739,51 +757,51 @@ class _PdfTransactionRow extends StatelessWidget {
                           color: AppColors.textPrimary,
                           fontWeight: FontWeight.w500,
                         ),
-                        maxLines: 2,
+                        maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
-                      const SizedBox(height: 3),
+                      const SizedBox(height: 2),
                       Text(
-                        '${DateFormatter.shortDate(item.occurredAt)} ${item.occurredAt.year}$timeLabel',
-                        style: textTheme.bodySmall,
+                        metaParts.join(' · '),
+                        style: AppTypography.tabularFigures(
+                          textTheme.bodySmall!.copyWith(
+                            color: AppColors.textSecondary,
+                          ),
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                       ),
-                      const SizedBox(height: 6),
-                      Wrap(
-                        spacing: 6,
-                        runSpacing: 4,
-                        children: [
-                          if (item.note.trim().isNotEmpty)
-                            _MetaTag(label: item.note.trim()),
-                          if (item.categoryName != null && !isTransfer)
-                            _MetaTag(
-                              label: item.categoryName!,
-                              color: AppColors.accent,
-                              background: AppColors.accentSoft,
-                            ),
-                          if (isTransfer)
-                            const _MetaTag(
-                              label: 'Transfer',
-                              color: AppColors.accent,
-                              background: AppColors.accentSoft,
-                            ),
-                          if (item.isDuplicate)
-                            const _MetaTag(
-                              label: 'Duplikat',
-                              color: AppColors.warning,
-                              background: AppColors.warningSoft,
-                            ),
-                          if (hasBalanceMismatch)
-                            const _MetaTag(
-                              label: 'Cek saldo',
-                              color: AppColors.warning,
-                              background: AppColors.warningSoft,
-                            ),
-                        ],
-                      ),
+                      if (hasExceptions) ...[
+                        const SizedBox(height: 5),
+                        Wrap(
+                          spacing: 6,
+                          runSpacing: 4,
+                          children: [
+                            if (isInvalidTransfer)
+                              const _MetaTag(
+                                label: 'Pilih dompet tujuan',
+                                color: AppColors.danger,
+                                background: AppColors.dangerSoft,
+                              ),
+                            if (item.isDuplicate)
+                              const _MetaTag(
+                                label: 'Duplikat',
+                                color: AppColors.warning,
+                                background: AppColors.warningSoft,
+                              ),
+                            if (hasBalanceMismatch)
+                              const _MetaTag(
+                                label: 'Cek saldo',
+                                color: AppColors.warning,
+                                background: AppColors.warningSoft,
+                              ),
+                          ],
+                        ),
+                      ],
                     ],
                   ),
                 ),
-                const SizedBox(width: 8),
+                const SizedBox(width: 10),
                 AmountText(
                   item.amount,
                   isPositive: isIncome,
@@ -791,9 +809,25 @@ class _PdfTransactionRow extends StatelessWidget {
                   color: isIncome
                       ? AppColors.inflow
                       : isTransfer
-                          ? AppColors.accent
+                          ? AppColors.textSecondary
                           : AppColors.textPrimary,
                   style: textTheme.labelLarge,
+                ),
+                const SizedBox(width: 2),
+                IconButton(
+                  tooltip: 'Edit transaksi',
+                  onPressed: onTap,
+                  visualDensity: VisualDensity.compact,
+                  constraints: const BoxConstraints(
+                    minWidth: 36,
+                    minHeight: 36,
+                  ),
+                  padding: const EdgeInsets.all(6),
+                  icon: const Icon(
+                    Icons.edit_outlined,
+                    size: 18,
+                    color: AppColors.textSecondary,
+                  ),
                 ),
               ],
             ),

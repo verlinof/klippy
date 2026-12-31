@@ -82,7 +82,6 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     final filter = ref.watch(historyFilterProvider);
-    final hideBalance = ref.watch(hideBalanceProvider).value ?? false;
     final txAsync = ref.watch(historyTransactionsProvider);
     final wallets = ref.watch(allWalletsProvider).value ?? const [];
     final categories = ref.watch(categoriesProvider).value ?? const [];
@@ -323,7 +322,6 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
                           children: _buildGroupedLedger(
                             context: context,
                             items: transactions,
-                            hideAmount: hideBalance,
                           ),
                         ),
             ),
@@ -336,7 +334,6 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
   List<Widget> _buildGroupedLedger({
     required BuildContext context,
     required List<TransactionItem> items,
-    required bool hideAmount,
   }) {
     final textTheme = Theme.of(context).textTheme;
     final now = DateTime.now();
@@ -375,7 +372,6 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
               if (dailyNet != 0)
                 AmountText(
                   dailyNet,
-                  hidden: hideAmount,
                   showSign: dailyNet > 0,
                   isPositive: dailyNet > 0,
                   isNegative: dailyNet < 0,
@@ -421,7 +417,6 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
             onDismissed: (_) => _deleteWithUndo(groupItems[j]),
             child: TransactionRow(
               item: groupItems[j],
-              hideAmount: hideAmount,
               horizontalPadding: 20,
               showDivider: j < groupItems.length - 1,
               onTap: () => ManualEntrySheet.show(

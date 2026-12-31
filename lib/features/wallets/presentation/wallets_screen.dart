@@ -81,7 +81,10 @@ class _WalletsScreenState extends ConsumerState<WalletsScreen> {
             if (activeWallets.isNotEmpty) ...[
               Material(
                 color: AppColors.surface,
-                borderRadius: BorderRadius.circular(14),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  side: const BorderSide(color: AppColors.border),
+                ),
                 clipBehavior: Clip.antiAlias,
                 child: Column(
                   children: [
@@ -152,7 +155,10 @@ class _WalletsScreenState extends ConsumerState<WalletsScreen> {
                 const SizedBox(height: 6),
                 Material(
                   color: AppColors.surface,
-                  borderRadius: BorderRadius.circular(14),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    side: const BorderSide(color: AppColors.border),
+                  ),
                   clipBehavior: Clip.antiAlias,
                   child: Column(
                     children: [
@@ -239,7 +245,7 @@ class _WalletRow extends StatelessWidget {
               iconSize: 18,
               backgroundColor: AppColors.elevated,
               iconColor:
-                  muted ? AppColors.textSecondary : const Color(0xFFC7CCD6),
+                  muted ? AppColors.textSecondary : AppColors.iconMuted,
             ),
             const SizedBox(width: 14),
             Expanded(

@@ -50,7 +50,6 @@ class ManualEntrySheet extends ConsumerStatefulWidget {
 class _ManualEntrySheetState extends ConsumerState<ManualEntrySheet> {
   late final TextEditingController _amountController;
   late final TextEditingController _titleController;
-  late final TextEditingController _noteController;
 
   late String _type;
   String? _walletId;
@@ -82,7 +81,6 @@ class _ManualEntrySheetState extends ConsumerState<ManualEntrySheet> {
         : '';
     _amountController = TextEditingController(text: initialAmount);
     _titleController = TextEditingController(text: existing?.title ?? '');
-    _noteController = TextEditingController(text: existing?.note ?? '');
 
     if (!_isEditing && _walletId == null) {
       _loadLastWalletId();
@@ -103,7 +101,6 @@ class _ManualEntrySheetState extends ConsumerState<ManualEntrySheet> {
   void dispose() {
     _amountController.dispose();
     _titleController.dispose();
-    _noteController.dispose();
     super.dispose();
   }
 
@@ -189,7 +186,7 @@ class _ManualEntrySheetState extends ConsumerState<ManualEntrySheet> {
       type: _type,
       amount: amount!,
       title: resolvedTitle,
-      note: _noteController.text.trim(),
+      note: widget.existing?.note ?? '',
       occurredAt: _occurredAt,
       source: widget.existing?.source ?? 'manual',
     );
@@ -333,33 +330,51 @@ class _ManualEntrySheetState extends ConsumerState<ManualEntrySheet> {
     }) {
       return InputDecoration(
         filled: true,
-        fillColor: AppColors.elevated,
+        fillColor: AppColors.inputFill,
         hintText: hintText,
+        hintStyle: textTheme.bodyMedium?.copyWith(
+          color: AppColors.textSecondary.withValues(alpha: 0.72),
+        ),
         errorText: errorText,
         prefixIcon: prefixIcon,
         prefixText: prefixText,
         prefixStyle: prefixStyle,
         contentPadding: contentPadding ??
-            const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+            const EdgeInsets.symmetric(horizontal: 15, vertical: 14),
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide.none,
+          borderRadius: BorderRadius.circular(13),
+          borderSide: const BorderSide(
+            color: AppColors.inputBorder,
+            width: 1.2,
+          ),
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide.none,
+          borderRadius: BorderRadius.circular(13),
+          borderSide: const BorderSide(
+            color: AppColors.inputBorder,
+            width: 1.2,
+          ),
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: AppColors.accent, width: 1.5),
+          borderRadius: BorderRadius.circular(13),
+          borderSide: const BorderSide(
+            color: AppColors.accent,
+            width: 1.8,
+          ),
         ),
         errorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: AppColors.danger),
+          borderRadius: BorderRadius.circular(13),
+          borderSide: const BorderSide(
+            color: AppColors.danger,
+            width: 1.2,
+          ),
         ),
         focusedErrorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: AppColors.danger, width: 1.5),
+          borderRadius: BorderRadius.circular(13),
+          borderSide: const BorderSide(
+            color: AppColors.danger,
+            width: 1.8,
+          ),
         ),
       );
     }
@@ -454,7 +469,7 @@ class _ManualEntrySheetState extends ConsumerState<ManualEntrySheet> {
                     const SizedBox(height: 6),
                     TextField(
                       controller: _titleController,
-                      textInputAction: TextInputAction.next,
+                      textInputAction: TextInputAction.done,
                       textCapitalization: TextCapitalization.sentences,
                       onChanged: (_) {
                         if (_titleError != null) {
@@ -537,9 +552,13 @@ class _ManualEntrySheetState extends ConsumerState<ManualEntrySheet> {
                                     : AppColors.textSecondary,
                               ),
                               label: Text(category.name),
-                              backgroundColor: AppColors.elevated,
+                              backgroundColor: AppColors.inputFill,
                               selectedColor: AppColors.accentSoft,
-                              side: BorderSide.none,
+                              side: BorderSide(
+                                color: category.id == _categoryId
+                                    ? AppColors.accent
+                                    : AppColors.border,
+                              ),
                               labelStyle: textTheme.labelMedium?.copyWith(
                                 color: category.id == _categoryId
                                     ? AppColors.accent
@@ -559,8 +578,10 @@ class _ManualEntrySheetState extends ConsumerState<ManualEntrySheet> {
                               color: AppColors.accent,
                             ),
                             label: const Text('Kategori baru'),
-                            backgroundColor: AppColors.elevated,
-                            side: BorderSide.none,
+                            backgroundColor: AppColors.inputFill,
+                            side: BorderSide(
+                              color: AppColors.accent.withValues(alpha: 0.45),
+                            ),
                             labelStyle: textTheme.labelMedium?.copyWith(
                               color: AppColors.accent,
                               fontWeight: FontWeight.w600,
@@ -583,8 +604,14 @@ class _ManualEntrySheetState extends ConsumerState<ManualEntrySheet> {
                     Text('Tanggal', style: textTheme.labelMedium),
                     const SizedBox(height: 6),
                     Material(
-                      color: AppColors.elevated,
-                      borderRadius: BorderRadius.circular(12),
+                      color: AppColors.inputFill,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(13),
+                        side: const BorderSide(
+                          color: AppColors.inputBorder,
+                          width: 1.2,
+                        ),
+                      ),
                       clipBehavior: Clip.antiAlias,
                       child: InkWell(
                         onTap: _pickDate,
@@ -617,18 +644,6 @@ class _ManualEntrySheetState extends ConsumerState<ManualEntrySheet> {
                             ],
                           ),
                         ),
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    Text('Catatan (opsional)', style: textTheme.labelMedium),
-                    const SizedBox(height: 6),
-                    TextField(
-                      controller: _noteController,
-                      textCapitalization: TextCapitalization.sentences,
-                      minLines: 1,
-                      maxLines: 3,
-                      decoration: sheetFieldDecoration(
-                        hintText: 'Tambahkan keterangan singkat',
                       ),
                     ),
                   ],
@@ -683,6 +698,7 @@ class _TypeSegmentedSelector extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppColors.background,
         borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppColors.border),
       ),
       child: Row(
         children: [

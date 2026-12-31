@@ -235,7 +235,7 @@ class _PdfPasswordDialogState extends State<_PdfPasswordDialog> {
     final textTheme = Theme.of(context).textTheme;
 
     return AlertDialog(
-      backgroundColor: AppColors.elevated,
+      backgroundColor: AppColors.surface,
       title: const Text('PDF dilindungi password'),
       content: SingleChildScrollView(
         child: Column(

@@ -199,8 +199,8 @@ void main() {
 
     final first = result.items[0];
     expect(first.occurredAt, DateTime(2026, 11, 1, 9, 27, 33));
-    expect(first.title, 'WARTEG PUTRA GADING BAHAR - TANGSEL');
-    expect(first.note, 'Pembayaran Qris');
+    expect(first.title, 'Pembayaran Qris - WARTEG PUTRA GADING BAHAR');
+    expect(first.note, isEmpty);
     expect(first.amount, 28000);
     expect(first.type, 'expense');
     expect(first.categoryId, 'cat-exp-food');
@@ -215,8 +215,8 @@ void main() {
     expect(result.items[6].occurredAt, DateTime(2026, 11, 1, 18, 49, 26));
 
     // Row 10 (+1,000,000 Lainnya)
-    expect(result.items[9].title, contains('KARTU 4616994837861923'));
-    expect(result.items[9].note, 'Lainnya');
+    expect(result.items[9].title, 'KARTU 0760 JL. PUSPITEK');
+    expect(result.items[9].note, isEmpty);
     expect(result.items[9].amount, 1000000);
     expect(result.items[9].type, 'income');
 
@@ -226,7 +226,7 @@ void main() {
     // Page 2 row carried forward without repeated header
     final page2Row = result.items[11];
     expect(page2Row.occurredAt, DateTime(2026, 11, 3, 7, 15, 0));
-    expect(page2Row.title, 'WARTEG PAGI - TANGSEL');
+    expect(page2Row.title, 'Pembayaran Qris - WARTEG PAGI');
     expect(page2Row.amount, 32181);
     expect(page2Row.type, 'expense');
     expect(page2Row.confidence, ConfidenceLevel.high);
@@ -398,8 +398,8 @@ void main() {
     expect(parsed.format, StatementFormat.bni);
     expect(parsed.items, hasLength(1));
     expect(parsed.items.single.occurredAt, DateTime(2026, 11, 1, 9, 27, 33));
-    expect(parsed.items.single.note, 'Pembayaran Qris');
-    expect(parsed.items.single.title, 'WARTEG BAHARI');
+    expect(parsed.items.single.note, isEmpty);
+    expect(parsed.items.single.title, 'Pembayaran Qris - WARTEG BAHARI');
     expect(parsed.items.single.amount, 28000);
   });
 
@@ -476,7 +476,8 @@ void main() {
     expect(parsed.summary.accountLabel, 'TAPLUS MUDA - 2117559713');
     expect(parsed.summary.closingBalance, isNull);
     expect(parsed.items, hasLength(1));
-    expect(parsed.items.single.title, 'BNI TABUNGAN - 9988776655');
+    expect(parsed.items.single.title, 'Transfer - BNI TABUNGAN');
+    expect(parsed.items.single.note, isEmpty);
     expect(parsed.items.single.amount, 100000000);
     expect(parsed.items.single.type, 'income');
     expect(parsed.summary.balanceMatchesRows, isTrue);
