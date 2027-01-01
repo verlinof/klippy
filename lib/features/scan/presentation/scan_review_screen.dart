@@ -94,6 +94,31 @@ class _ScanReviewScreenState extends ConsumerState<ScanReviewScreen> {
         );
   }
 
+  Future<void> _pickBatchDate() async {
+    final current = ref.read(scanControllerProvider).batchDate ??
+        widget.referenceDate ??
+        DateTime.now();
+    final now = DateTime.now();
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: current,
+      firstDate: DateTime(2015),
+      lastDate: DateTime(now.year + 2, 12, 31),
+      helpText: 'Pilih tanggal untuk semua transaksi',
+      cancelText: 'Batal',
+      confirmText: 'Terapkan',
+    );
+    if (picked == null || !mounted) return;
+    await ref.read(scanControllerProvider.notifier).applyDateToAll(picked);
+  }
+
+  Future<void> _applyYesterdayToAll() async {
+    final now = widget.referenceDate ?? DateTime.now();
+    final yesterday = DateTime(now.year, now.month, now.day)
+        .subtract(const Duration(days: 1));
+    await ref.read(scanControllerProvider.notifier).applyDateToAll(yesterday);
+  }
+
   Future<void> _openManualEntry() async {
     final currentWalletId = ref.read(scanControllerProvider).selectedWalletId;
     final draft = await ManualEntrySheet.show(
@@ -388,6 +413,14 @@ class _ScanReviewScreenState extends ConsumerState<ScanReviewScreen> {
           selectedWallet: selectedWallet,
           onTap: () => _openWalletPicker(activeWallets),
         ),
+        const SizedBox(height: 10),
+        _BatchDateCard(
+          batchDate: state.batchDate,
+          onPickDate: _pickBatchDate,
+          onApplyYesterday: _applyYesterdayToAll,
+          onClear: () =>
+              ref.read(scanControllerProvider.notifier).clearBatchDate(),
+        ),
         if (state.error != null) ...[
           const SizedBox(height: 12),
           Container(
@@ -662,6 +695,116 @@ class _SummaryStrip extends StatelessWidget {
               ),
             ),
         ],
+      ),
+    );
+  }
+}
+
+class _BatchDateCard extends StatelessWidget {
+  const _BatchDateCard({
+    required this.batchDate,
+    required this.onPickDate,
+    required this.onApplyYesterday,
+    required this.onClear,
+  });
+
+  final DateTime? batchDate;
+  final VoidCallback onPickDate;
+  final VoidCallback onApplyYesterday;
+  final VoidCallback onClear;
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    final hasBatchDate = batchDate != null;
+
+    return Material(
+      color: AppColors.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14),
+        side: BorderSide(
+          color: hasBatchDate
+              ? AppColors.accent.withValues(alpha: 0.45)
+              : AppColors.border,
+        ),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onPickDate,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(14, 10, 10, 10),
+          child: Row(
+            children: [
+              Container(
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(
+                  color:
+                      hasBatchDate ? AppColors.accentSoft : AppColors.elevated,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Icon(
+                  Icons.calendar_today_outlined,
+                  size: 17,
+                  color: hasBatchDate
+                      ? AppColors.accent
+                      : AppColors.textSecondary,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Tanggal transaksi',
+                      style: textTheme.labelSmall,
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      hasBatchDate
+                          ? 'Semua: ${DateFormatter.shortDate(batchDate!)}'
+                          : 'Edit per item',
+                      style: AppTypography.tabularFigures(
+                        textTheme.bodyMedium!.copyWith(
+                          fontWeight: FontWeight.w500,
+                          color: hasBatchDate
+                              ? AppColors.textPrimary
+                              : AppColors.textSecondary,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              if (hasBatchDate)
+                IconButton(
+                  tooltip: 'Kembali ke mode per item',
+                  onPressed: onClear,
+                  visualDensity: VisualDensity.compact,
+                  constraints: const BoxConstraints(
+                    minWidth: 36,
+                    minHeight: 36,
+                  ),
+                  icon: const Icon(
+                    Icons.close_rounded,
+                    size: 18,
+                    color: AppColors.textSecondary,
+                  ),
+                )
+              else
+                ActionChip(
+                  label: const Text('Kemarin'),
+                  visualDensity: VisualDensity.compact,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 6,
+                    vertical: 2,
+                  ),
+                  onPressed: onApplyYesterday,
+                ),
+            ],
+          ),
+        ),
       ),
     );
   }

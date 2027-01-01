@@ -18,6 +18,7 @@ class ScanState {
     this.rawText = '',
     this.skippedFailedCount = 0,
     this.selectedWalletId,
+    this.batchDate,
     this.items = const [],
     this.isLoading = false,
     this.isSaving = false,
@@ -28,6 +29,7 @@ class ScanState {
   final String rawText;
   final int skippedFailedCount;
   final String? selectedWalletId;
+  final DateTime? batchDate;
   final List<ParsedTransaction> items;
   final bool isLoading;
   final bool isSaving;
@@ -46,6 +48,8 @@ class ScanState {
     int? skippedFailedCount,
     String? selectedWalletId,
     bool clearSelectedWalletId = false,
+    DateTime? batchDate,
+    bool clearBatchDate = false,
     List<ParsedTransaction>? items,
     bool? isLoading,
     bool? isSaving,
@@ -59,6 +63,7 @@ class ScanState {
       selectedWalletId: clearSelectedWalletId
           ? null
           : (selectedWalletId ?? this.selectedWalletId),
+      batchDate: clearBatchDate ? null : (batchDate ?? this.batchDate),
       items: items ?? this.items,
       isLoading: isLoading ?? this.isLoading,
       isSaving: isSaving ?? this.isSaving,
@@ -130,6 +135,7 @@ class ScanController extends Notifier<ScanState> {
       imagePath: imagePath,
       clearImagePath: imagePath == null,
       clearSelectedWalletId: true,
+      clearBatchDate: true,
       rawText: result.rawText,
       skippedFailedCount: 0,
       items: const [],
@@ -301,7 +307,48 @@ class ScanController extends Notifier<ScanState> {
       for (final item in state.items)
         if (item.id == updated.id) updated else item,
     ];
-    state = state.copyWith(items: nextItems);
+    final batch = state.batchDate;
+    final divergedFromBatch = batch != null &&
+        (updated.occurredAt.year != batch.year ||
+            updated.occurredAt.month != batch.month ||
+            updated.occurredAt.day != batch.day);
+    state = state.copyWith(
+      items: nextItems,
+      clearBatchDate: divergedFromBatch,
+    );
+  }
+
+  /// Applies a single calendar [date] across every parsed row (preserving any
+  /// existing time-of-day) and re-checks duplicates if a wallet is selected.
+  Future<void> applyDateToAll(DateTime date) async {
+    final normalized = DateTime(date.year, date.month, date.day);
+    final nextItems = [
+      for (final item in state.items)
+        item.copyWith(
+          occurredAt: DateTime(
+            normalized.year,
+            normalized.month,
+            normalized.day,
+            item.occurredAt.hour,
+            item.occurredAt.minute,
+            item.occurredAt.second,
+          ),
+        ),
+    ];
+    state = state.copyWith(
+      batchDate: normalized,
+      items: nextItems,
+    );
+    final walletId = state.selectedWalletId;
+    if (walletId != null && walletId.isNotEmpty) {
+      await selectTargetWallet(walletId);
+    }
+  }
+
+  /// Switches the indicator back to per-item editing without discarding the
+  /// current row dates.
+  void clearBatchDate() {
+    state = state.copyWith(clearBatchDate: true);
   }
 
   void addManualDraft(TransactionDraft draft, {String? categoryName}) {

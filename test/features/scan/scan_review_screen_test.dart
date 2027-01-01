@@ -195,6 +195,25 @@ void main() {
     expect(find.text('Simpan 2 transaksi'), findsOneWidget);
   });
 
+  testWidgets('Kemarin chip applies one date to all rows and close returns to per-item label', (
+    tester,
+  ) async {
+    await pumpReview(tester, sampleBniOcr());
+
+    expect(find.text('Edit per item'), findsOneWidget);
+    expect(find.text('29 Des · Makanan'), findsNothing);
+
+    await tester.tap(find.text('Kemarin'));
+    await _pumpUntilSettled(tester);
+
+    expect(find.text('Semua: 28 Des'), findsOneWidget);
+    expect(find.textContaining('28 Des ·'), findsNWidgets(2));
+
+    await tester.tap(find.byTooltip('Kembali ke mode per item'));
+    await _pumpUntilSettled(tester);
+    expect(find.text('Edit per item'), findsOneWidget);
+  });
+
   testWidgets(
     'tapping edit button opens ScanRowEditSheet and converts row to Transfer with destination wallet',
     (tester) async {
