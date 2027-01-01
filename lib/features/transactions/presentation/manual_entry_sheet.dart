@@ -124,10 +124,16 @@ class _ManualEntrySheetState extends ConsumerState<ManualEntrySheet> {
     if (!mounted) return;
     Navigator.of(context).pop();
     messenger
-      ..hideCurrentSnackBar()
+      ..clearSnackBars()
       ..showSnackBar(
         SnackBar(
-          content: Text('Transaksi "${existing.title}" dihapus'),
+          duration: const Duration(seconds: 3),
+          persist: false,
+          content: const Text(
+            'Transaksi dihapus',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
           action: SnackBarAction(
             label: 'Urungkan',
             onPressed: () async {

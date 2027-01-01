@@ -17,7 +17,11 @@ import '../../../core/widgets/section_header.dart';
 /// Backup & restore screen for exporting/importing the full local SQLite
 /// database as versioned JSON.
 class BackupScreen extends ConsumerStatefulWidget {
-  const BackupScreen({super.key});
+  const BackupScreen({super.key, this.popOnRestore = false});
+
+  /// When `true` (e.g. launched from first-run onboarding), pops back to the
+  /// shell right after a successful restore so the user lands directly on Home.
+  final bool popOnRestore;
 
   @override
   ConsumerState<BackupScreen> createState() => _BackupScreenState();
@@ -173,16 +177,23 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
         _importError = null;
       });
       messenger
-        ..hideCurrentSnackBar()
+        ..clearSnackBars()
         ..showSnackBar(
           SnackBar(
+            duration: const Duration(seconds: 3),
+            persist: false,
             content: Text(
               result.mode == RestoreMode.replace
                   ? 'Berhasil memulihkan ${result.transactionsCount} transaksi'
                   : 'Berhasil menggabungkan ${result.transactionsCount} transaksi baru',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
             ),
           ),
         );
+      if (widget.popOnRestore && mounted) {
+        Navigator.of(context).pop();
+      }
     } catch (error) {
       messenger
         ..hideCurrentSnackBar()

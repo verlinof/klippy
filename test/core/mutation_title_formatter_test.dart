@@ -3,13 +3,13 @@ import 'package:klippy/core/utils/mutation_title_formatter.dart';
 
 void main() {
   group('MutationTitleFormatter.combine', () {
-    test('formats screenshot QRIS, E-Wallet, and Biaya examples cleanly', () {
+    test('formats screenshot QRIS, E-Wallet, and Biaya examples to max 3 words', () {
       expect(
         MutationTitleFormatter.combine(
           label: 'Pembayaran QRIS',
           description: 'WR. NASI KHAS SUNDA, PGDA - TANGE...',
         ),
-        'Pembayaran QRIS - WR. NASI KHAS SUNDA',
+        'Pembayaran QRIS - WR. NASI KHAS',
       );
       expect(
         MutationTitleFormatter.combine(
@@ -23,7 +23,7 @@ void main() {
           label: 'Pembayaran QRIS',
           description: 'KOPI DOMU BSD QR - TANGSEL',
         ),
-        'Pembayaran QRIS - KOPI DOMU BSD QR',
+        'Pembayaran QRIS - KOPI DOMU BSD',
       );
       expect(
         MutationTitleFormatter.combine(
@@ -37,14 +37,14 @@ void main() {
           label: 'Biaya',
           description: 'EWALLET TOP UP GOPAY',
         ),
-        'Biaya - EWALLET TOP UP GOPAY',
+        'Biaya - EWALLET TOP UP',
       );
       expect(
         MutationTitleFormatter.combine(
           label: 'Pembayaran QRIS',
           description: 'SOTO SEMARANG BU DIYAH - TANGSEL',
         ),
-        'Pembayaran QRIS - SOTO SEMARANG BU DIYAH',
+        'Pembayaran QRIS - SOTO SEMARANG BU',
       );
     });
 
@@ -54,7 +54,7 @@ void main() {
           label: 'Transfer',
           description: 'BNI - DIN AMALIA SHALIHA',
         ),
-        'Transfer - BNI DIN AMALIA SHALIHA',
+        'Transfer - BNI DIN AMALIA',
       );
       expect(
         MutationTitleFormatter.combine(
@@ -79,7 +79,7 @@ void main() {
       );
     });
 
-    test('handles generic label, empty description, and multi-line subtitles', () {
+    test('handles generic label, empty description, standalone trim, and multi-line subtitles', () {
       expect(
         MutationTitleFormatter.combine(
           label: 'Lainnya',
@@ -100,7 +100,13 @@ void main() {
           description:
               'Penarikan tunai di ATM · BANK MANDIRI MLG ID MORODADIPRIMA 01',
         ),
-        'Tarik Tunai - Penarikan tunai di ATM',
+        'Tarik Tunai - Penarikan tunai di',
+      );
+      expect(
+        MutationTitleFormatter.shortenStandalone(
+          'Status Transaksi Dikirim ke Bank oleh Penerima Rincian Transfer Bank',
+        ),
+        'Status Transaksi Dikirim',
       );
       expect(
         MutationTitleFormatter.combine(

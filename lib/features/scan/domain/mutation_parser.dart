@@ -433,7 +433,10 @@ class MutationParser {
       items.add(
         ParsedTransaction(
           id: _uuid.v4(),
-          title: effectiveTitle,
+          title: MutationTitleFormatter.shortenStandalone(
+            effectiveTitle,
+            maxWords: 3,
+          ),
           amount: selectedAmount.amount,
           type: direction.type,
           categoryId: matchedRule?.categoryId,

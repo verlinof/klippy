@@ -67,7 +67,7 @@ void main() {
       _line('BNI Mobile Banking', left: 20, top: 10, width: 220),
       _line('Saldo Akhir Rp 12.450.000', left: 20, top: 40, width: 240),
       _line('28/12/2026', left: 20, top: 80, width: 90),
-      _line('Pembayaran QRIS Kopi Kenangan', left: 20, top: 108, width: 220),
+      _line('Kopi Kenangan', left: 20, top: 108, width: 160),
       _line('28.000 DB', left: 260, top: 108, width: 90),
       _line('12.422.000', left: 370, top: 108, width: 95),
       _line('28/12/2026', left: 20, top: 150, width: 90),
@@ -117,6 +117,8 @@ void main() {
       expect(find.text('2 transaksi terbaca'), findsOneWidget);
       expect(find.textContaining('Terdeteksi:'), findsNothing);
       expect(find.text('BNI'), findsNothing);
+      expect(find.byType(Checkbox), findsNothing);
+      expect(find.byTooltip('Hapus transaksi'), findsNWidgets(2));
 
       expect(
         find.text('Pilih dompet tujuan dulu untuk menyimpan'),
@@ -131,7 +133,7 @@ void main() {
   );
 
   testWidgets(
-    'picking target wallet triggers duplicate detection and leaves duplicate row unchecked',
+    'picking target wallet flags duplicates and Hapus duplikat removes them cleanly',
     (tester) async {
       final wallets = await walletRepo.getWallets();
       final bni = wallets.firstWhere((w) => w.name == 'BNI');
@@ -149,28 +151,23 @@ void main() {
 
       await pumpReview(tester, sampleBniOcr());
 
-      // Before selecting a wallet, both rows are selected and no duplicate flag.
       expect(find.text('Duplikat'), findsNothing);
       expect(find.text('Simpan 2 transaksi'), findsOneWidget);
 
-      // Pick BNI via "Dompet tujuan" card.
       await tester.tap(find.text('Dompet tujuan'));
       await _pumpUntilSettled(tester);
       await tester.tap(find.text('BNI'));
       await _pumpUntilSettled(tester);
 
-      // Duplicate is flagged and automatically unchecked.
       expect(find.text('Duplikat'), findsOneWidget);
       expect(find.text('1 mungkin duplikat'), findsOneWidget);
-      expect(
-        find.text('Pilih dompet tujuan dulu untuk menyimpan'),
-        findsNothing,
-      );
+      expect(find.text('Hapus duplikat'), findsOneWidget);
 
-      final checkboxes = tester.widgetList<Checkbox>(find.byType(Checkbox)).toList();
-      expect(checkboxes, hasLength(2));
-      expect(checkboxes[0].value, isFalse);
-      expect(checkboxes[1].value, isTrue);
+      await tester.tap(find.text('Hapus duplikat'));
+      await _pumpUntilSettled(tester);
+
+      expect(find.text('Duplikat'), findsNothing);
+      expect(find.text('Simpan 1 transaksi'), findsOneWidget);
 
       final cta = tester.widget<FilledButton>(
         find.widgetWithText(FilledButton, 'Simpan 1 transaksi'),
@@ -179,38 +176,35 @@ void main() {
     },
   );
 
-  testWidgets('toggling a row checkbox updates Simpan N transaksi count', (
+  testWidgets('deleting a row updates count and offers concise Undo', (
     tester,
   ) async {
     await pumpReview(tester, sampleBniOcr());
 
     expect(find.text('Simpan 2 transaksi'), findsOneWidget);
 
-    await tester.tap(find.byType(Checkbox).first);
+    await tester.tap(find.byTooltip('Hapus transaksi').first);
     await _pumpUntilSettled(tester);
-    expect(find.text('Simpan 1 transaksi'), findsOneWidget);
 
-    await tester.tap(find.byType(Checkbox).last);
-    await _pumpUntilSettled(tester);
-    expect(find.text('Simpan 0 transaksi'), findsOneWidget);
-
-    await tester.tap(find.byType(Checkbox).first);
-    await _pumpUntilSettled(tester);
     expect(find.text('Simpan 1 transaksi'), findsOneWidget);
+    expect(find.text('Transaksi dihapus'), findsOneWidget);
+    expect(find.text('Urungkan'), findsOneWidget);
+
+    await tester.tap(find.text('Urungkan'));
+    await _pumpUntilSettled(tester);
+    expect(find.text('Simpan 2 transaksi'), findsOneWidget);
   });
 
   testWidgets(
-    'tapping a row opens ScanRowEditSheet and converts it to Transfer with destination wallet',
+    'tapping edit button opens ScanRowEditSheet and converts row to Transfer with destination wallet',
     (tester) async {
       await pumpReview(tester, sampleBniOcr());
 
-      // Select BNI as source wallet first.
       await tester.tap(find.text('Dompet tujuan'));
       await _pumpUntilSettled(tester);
       await tester.tap(find.text('BNI'));
       await _pumpUntilSettled(tester);
 
-      // Explicit edit button is visible on each parsed row and opens ScanRowEditSheet.
       expect(find.byTooltip('Edit transaksi'), findsNWidgets(2));
       await tester.tap(find.byTooltip('Edit transaksi').first);
       await _pumpUntilSettled(tester);

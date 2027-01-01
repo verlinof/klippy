@@ -66,6 +66,18 @@ void main() {
     await _pumpUntilSettled(tester);
 
     expect(find.text('Buat dompet pertamamu'), findsOneWidget);
+    expect(find.text('Pulihkan dari backup JSON'), findsOneWidget);
+
+    final nameSize = tester.getSize(find.byType(TextField).at(0));
+    final balanceSize = tester.getSize(find.byType(TextField).at(1));
+    expect(nameSize.height, equals(balanceSize.height));
+
+    // Verify restore button opens Backup & pulihkan screen cleanly.
+    await tester.tap(find.text('Pulihkan dari backup JSON'));
+    await _pumpUntilSettled(tester);
+    expect(find.text('Backup & pulihkan'), findsOneWidget);
+    await tester.pageBack();
+    await _pumpUntilSettled(tester);
 
     await tester.ensureVisible(find.text('Mulai pakai Klippy'));
     await tester.tap(find.text('Mulai pakai Klippy'));

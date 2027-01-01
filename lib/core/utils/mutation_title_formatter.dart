@@ -1,5 +1,5 @@
 /// Formats bank mutation labels and long descriptions into concise single-line
-/// transaction titles (e.g. `Pembayaran QRIS - WR. NASI KHAS SUNDA`).
+/// transaction titles (max 3 words by default).
 abstract final class MutationTitleFormatter {
   static final RegExp _whitespacePattern = RegExp(r'\s+');
   static final RegExp _genericLabelPattern = RegExp(
@@ -9,23 +9,24 @@ abstract final class MutationTitleFormatter {
   static final RegExp _bulletSplitPattern = RegExp(r'\s*[·•|]\s*');
   static final RegExp _hyphenSeparatorPattern = RegExp(r'\s+[\-–—]\s+');
   static final RegExp _longDigitsPattern = RegExp(r'^\d{5,}$');
-  static final RegExp _onlyPunctuationPattern = RegExp(r'^[\-,.;:–—·•/\\]+$');
-  static final RegExp _trailingNoisePattern = RegExp(r'[,;:\-–—·•…]+$');
+  static final RegExp _onlyPunctuationPattern = RegExp(r'^[\-,.;:–—·•/\\()]+$');
+  static final RegExp _trailingNoisePattern = RegExp(r'[,;:\-–—·•…()/]+$');
+  static final RegExp _leadingNoisePattern = RegExp(r'^[,;:\-–—·•…()]+');
   static final RegExp _trailingDotsPattern = RegExp(r'\.{2,}$');
 
   /// Combines a mutation [label] (such as `Pembayaran QRIS`, `E-Wallet`,
-  /// `Biaya`, `Transfer`) with the first [maxWords] meaningful words of
+  /// `Biaya`, `Transfer`) with up to [maxWords] meaningful words of
   /// [description].
   static String combine({
     required String label,
     required String description,
-    int maxWords = 4,
+    int maxWords = 3,
   }) {
     final cleanLabel = _collapse(label);
     final shortDesc = shortenDescription(description, maxWords: maxWords);
 
     if (shortDesc.isEmpty) {
-      return cleanLabel.isEmpty ? 'Transaksi' : cleanLabel;
+      return cleanLabel.isEmpty ? 'Transaksi' : shortenStandalone(cleanLabel, maxWords: maxWords);
     }
     if (cleanLabel.isEmpty || _genericLabelPattern.hasMatch(cleanLabel)) {
       return shortDesc;
@@ -34,7 +35,7 @@ abstract final class MutationTitleFormatter {
     final lowerLabel = cleanLabel.toLowerCase();
     final lowerDesc = shortDesc.toLowerCase();
     if (lowerLabel.contains(lowerDesc)) {
-      return cleanLabel;
+      return shortenStandalone(cleanLabel, maxWords: maxWords);
     }
     if (lowerDesc.startsWith(lowerLabel)) {
       return shortDesc;
@@ -43,10 +44,17 @@ abstract final class MutationTitleFormatter {
     return '$cleanLabel - $shortDesc';
   }
 
+  /// Trims any standalone single-line OCR title to at most [maxWords]
+  /// meaningful words (default 3) so long receipt sentences never leak into UI.
+  static String shortenStandalone(String raw, {int maxWords = 3}) {
+    final shortened = shortenDescription(raw, maxWords: maxWords);
+    return shortened.isEmpty ? 'Transaksi' : shortened;
+  }
+
   /// Extracts up to [maxWords] clean merchant/counterparty words from a raw
   /// bank mutation description, trimming branch/city suffixes and long
   /// numeric IDs or phone numbers.
-  static String shortenDescription(String raw, {int maxWords = 4}) {
+  static String shortenDescription(String raw, {int maxWords = 3}) {
     final collapsed = _collapse(raw);
     if (collapsed.isEmpty || maxWords <= 0) return '';
 
@@ -64,12 +72,16 @@ abstract final class MutationTitleFormatter {
       }
     }
 
-    // Trim trailing city/branch suffixes after " - " only when the part before
-    // it has at least 2 words, so "BNI - DIN AMALIA SHALIHA" keeps the name.
+    // Trim trailing city/branch suffixes after " - " when the part before it
+    // has at least 2 words OR looks like a domain/URL merchant (e.g.
+    // "JAGOCOFFEE.COM/ - JAKARTA BARAT"), while keeping bank-prefix recipient
+    // names like "BNI - DIN AMALIA SHALIHA".
     final hyphenMatch = _hyphenSeparatorPattern.firstMatch(segment);
     if (hyphenMatch != null) {
       final beforeHyphen = segment.substring(0, hyphenMatch.start).trim();
-      if (_countMeaningfulWords(beforeHyphen) >= 2) {
+      final isDomainOrMerchant =
+          beforeHyphen.contains('.') || beforeHyphen.contains('/');
+      if (_countMeaningfulWords(beforeHyphen) >= 2 || isDomainOrMerchant) {
         segment = beforeHyphen;
       }
     }
@@ -96,6 +108,7 @@ abstract final class MutationTitleFormatter {
   static String _cleanToken(String rawToken) {
     var token = rawToken.trim();
     if (token.isEmpty) return '';
+    token = token.replaceAll(_leadingNoisePattern, '');
     token = token.replaceAll(_trailingDotsPattern, '');
     token = token.replaceAll(_trailingNoisePattern, '');
     if (token.isEmpty) return '';

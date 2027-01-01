@@ -33,11 +33,11 @@ class ScanState {
   final bool isSaving;
   final String? error;
 
-  int get selectedCount => items.where((item) => item.selected).length;
+  int get selectedCount => items.length;
 
   int get duplicateCount => items.where((item) => item.isDuplicate).length;
 
-  bool get canSave => selectedWalletId != null && selectedCount > 0 && !isSaving;
+  bool get canSave => selectedWalletId != null && items.isNotEmpty && !isSaving;
 
   ScanState copyWith({
     String? imagePath,
@@ -245,7 +245,7 @@ class ScanController extends Notifier<ScanState> {
         state.items,
         existingRefs,
         targetWalletId: walletId,
-      );
+      ).map((item) => item.copyWith(selected: true)).toList(growable: false);
 
       state = state.copyWith(items: marked);
     } catch (_) {
@@ -262,6 +262,38 @@ class ScanController extends Notifier<ScanState> {
         if (item.id == id) item.copyWith(selected: !item.selected) else item,
     ];
     state = state.copyWith(items: updated);
+  }
+
+  /// Removes an OCR row from the review list and returns it with its previous
+  /// index so the UI can support a concise Undo action.
+  ({ParsedTransaction item, int index})? removeItem(String id) {
+    final index = state.items.indexWhere((item) => item.id == id);
+    if (index < 0) return null;
+    final removed = state.items[index];
+    final nextItems = List<ParsedTransaction>.from(state.items)
+      ..removeAt(index);
+    state = state.copyWith(items: nextItems);
+    return (item: removed, index: index);
+  }
+
+  void restoreItem(ParsedTransaction item, {int? index}) {
+    final nextItems = List<ParsedTransaction>.from(state.items);
+    if (index != null && index >= 0 && index <= nextItems.length) {
+      nextItems.insert(index, item);
+    } else {
+      nextItems.add(item);
+    }
+    state = state.copyWith(items: nextItems);
+  }
+
+  int removeDuplicates() {
+    final nextItems =
+        state.items.where((item) => !item.isDuplicate).toList(growable: false);
+    final removedCount = state.items.length - nextItems.length;
+    if (removedCount > 0) {
+      state = state.copyWith(items: nextItems);
+    }
+    return removedCount;
   }
 
   void updateItem(ParsedTransaction updated) {
@@ -299,10 +331,10 @@ class ScanController extends Notifier<ScanState> {
       );
     }
 
-    final selectedItems = state.items.where((item) => item.selected).toList();
+    final selectedItems = List<ParsedTransaction>.from(state.items);
     if (selectedItems.isEmpty) {
       return const ScanSaveResult.failure(
-        'Pilih minimal satu transaksi untuk disimpan',
+        'Belum ada transaksi untuk disimpan',
       );
     }
 

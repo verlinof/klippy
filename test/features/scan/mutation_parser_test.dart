@@ -68,17 +68,17 @@ void main() {
       expect(result.detectedBank, BankLayout.bni);
       expect(result.items, hasLength(3));
 
-      expect(result.items[0].title, contains('Budi Santoso'));
+      expect(result.items[0].title, 'Transfer Ke Budi');
       expect(result.items[0].amount, 150000);
       expect(result.items[0].type, 'expense');
       expect(result.items[0].occurredAt, refDate);
 
-      expect(result.items[1].title, contains('Kopi Kenangan'));
+      expect(result.items[1].title, contains('Kopi'));
       expect(result.items[1].amount, 28000);
       expect(result.items[1].type, 'expense');
       expect(result.items[1].categoryId, 'cat-food');
 
-      expect(result.items[2].title, contains('PT Maju Gaji'));
+      expect(result.items[2].title, 'Transfer Dari PT');
       expect(result.items[2].amount, 8500000);
       expect(result.items[2].type, 'income');
       expect(result.items[2].categoryId, 'cat-salary');
@@ -154,7 +154,7 @@ void main() {
       expect(result.items[0].type, 'expense');
       expect(result.items[0].occurredAt, refDate);
 
-      expect(result.items[1].title, 'Top Up dari Mandiri');
+      expect(result.items[1].title, 'Top Up dari');
       expect(result.items[1].amount, 250000);
       expect(result.items[1].type, 'income');
     });
@@ -350,7 +350,7 @@ void main() {
       expect(result.items[0].categoryId, 'cat-salary');
       expect(result.items[0].occurredAt, refDate);
 
-      expect(result.items[1].title, 'Tarik Tunai - Penarikan tunai di ATM');
+      expect(result.items[1].title, 'Tarik Tunai - Penarikan tunai di');
       expect(result.items[1].note, isEmpty);
       expect(result.items[1].amount, 1400000);
       expect(result.items[1].type, 'expense');

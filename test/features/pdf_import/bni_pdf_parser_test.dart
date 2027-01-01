@@ -199,7 +199,7 @@ void main() {
 
     final first = result.items[0];
     expect(first.occurredAt, DateTime(2026, 11, 1, 9, 27, 33));
-    expect(first.title, 'Pembayaran Qris - WARTEG PUTRA GADING BAHAR');
+    expect(first.title, 'Pembayaran Qris - WARTEG PUTRA GADING');
     expect(first.note, isEmpty);
     expect(first.amount, 28000);
     expect(first.type, 'expense');
@@ -215,7 +215,7 @@ void main() {
     expect(result.items[6].occurredAt, DateTime(2026, 11, 1, 18, 49, 26));
 
     // Row 10 (+1,000,000 Lainnya)
-    expect(result.items[9].title, 'KARTU 0760 JL. PUSPITEK');
+    expect(result.items[9].title, 'KARTU 0760 JL.');
     expect(result.items[9].note, isEmpty);
     expect(result.items[9].amount, 1000000);
     expect(result.items[9].type, 'income');

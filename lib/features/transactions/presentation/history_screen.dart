@@ -63,10 +63,16 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
 
     if (!mounted) return;
     messenger
-      ..hideCurrentSnackBar()
+      ..clearSnackBars()
       ..showSnackBar(
         SnackBar(
-          content: Text('Transaksi "${item.title}" dihapus'),
+          duration: const Duration(seconds: 3),
+          persist: false,
+          content: const Text(
+            'Transaksi dihapus',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
           action: SnackBarAction(
             label: 'Urungkan',
             onPressed: () async {

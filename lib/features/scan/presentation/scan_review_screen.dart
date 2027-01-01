@@ -138,6 +138,37 @@ class _ScanReviewScreenState extends ConsumerState<ScanReviewScreen> {
         .selectTargetWallet(pickedWalletId);
   }
 
+  void _removeItem(ParsedTransaction item) {
+    final removed =
+        ref.read(scanControllerProvider.notifier).removeItem(item.id);
+    if (removed == null || !mounted) return;
+    if (_invalidTransferItemId == item.id) {
+      setState(() => _invalidTransferItemId = null);
+    }
+    ScaffoldMessenger.of(context)
+      ..clearSnackBars()
+      ..showSnackBar(
+        SnackBar(
+          duration: const Duration(seconds: 3),
+          persist: false,
+          content: const Text(
+            'Transaksi dihapus',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+          action: SnackBarAction(
+            label: 'Urungkan',
+            onPressed: () {
+              ref.read(scanControllerProvider.notifier).restoreItem(
+                    removed.item,
+                    index: removed.index,
+                  );
+            },
+          ),
+        ),
+      );
+  }
+
   Future<void> _editItem(ParsedTransaction item) async {
     final sourceWalletId = ref.read(scanControllerProvider).selectedWalletId;
     final updated = await ScanRowEditSheet.show(
@@ -399,6 +430,24 @@ class _ScanReviewScreenState extends ConsumerState<ScanReviewScreen> {
                   style: Theme.of(context).textTheme.titleSmall,
                 ),
               ),
+              if (state.duplicateCount > 0) ...[
+                TextButton(
+                  style: TextButton.styleFrom(
+                    foregroundColor: AppColors.warning,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 4,
+                    ),
+                    minimumSize: Size.zero,
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  ),
+                  onPressed: () => ref
+                      .read(scanControllerProvider.notifier)
+                      .removeDuplicates(),
+                  child: const Text('Hapus duplikat'),
+                ),
+                const SizedBox(width: 4),
+              ],
               TextButton.icon(
                 style: TextButton.styleFrom(
                   padding: const EdgeInsets.symmetric(
@@ -433,15 +482,13 @@ class _ScanReviewScreenState extends ConsumerState<ScanReviewScreen> {
                       : null,
                   isInvalidTransfer:
                       _invalidTransferItemId == state.items[i].id,
-                  onToggle: () => ref
-                      .read(scanControllerProvider.notifier)
-                      .toggleItem(state.items[i].id),
+                  onDelete: () => _removeItem(state.items[i]),
                   onTap: () => _editItem(state.items[i]),
                 ),
                 if (i < state.items.length - 1)
                   const Divider(
                     height: 1,
-                    indent: 52,
+                    indent: 14,
                     endIndent: 14,
                     color: AppColors.border,
                   ),
@@ -887,7 +934,7 @@ class _ParsedTransactionRow extends StatelessWidget {
     required this.selectedWalletId,
     required this.toWalletName,
     required this.isInvalidTransfer,
-    required this.onToggle,
+    required this.onDelete,
     required this.onTap,
   });
 
@@ -895,7 +942,7 @@ class _ParsedTransactionRow extends StatelessWidget {
   final String? selectedWalletId;
   final String? toWalletName;
   final bool isInvalidTransfer;
-  final VoidCallback onToggle;
+  final VoidCallback onDelete;
   final VoidCallback onTap;
 
   @override
@@ -928,108 +975,114 @@ class _ParsedTransactionRow extends StatelessWidget {
         item.isDuplicate ||
         item.confidence == ConfidenceLevel.low;
 
-    return Opacity(
-      opacity: item.selected ? 1.0 : 0.55,
-      child: ColoredBox(
-        color: isInvalidTransfer
-            ? AppColors.dangerSoft.withValues(alpha: 0.45)
-            : Colors.transparent,
-        child: InkWell(
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(4, 12, 4, 12),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                Checkbox(
-                  value: item.selected,
-                  onChanged: (_) => onToggle(),
-                  visualDensity: VisualDensity.compact,
-                ),
-                const SizedBox(width: 4),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        item.title,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: textTheme.bodyMedium?.copyWith(
-                          fontWeight: FontWeight.w500,
-                          color: AppColors.textPrimary,
+    return ColoredBox(
+      color: isInvalidTransfer
+          ? AppColors.dangerSoft.withValues(alpha: 0.45)
+          : Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(14, 12, 6, 12),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      item.title,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: textTheme.bodyMedium?.copyWith(
+                        fontWeight: FontWeight.w500,
+                        color: AppColors.textPrimary,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      metaParts.join(' · '),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTypography.tabularFigures(
+                        textTheme.bodySmall!.copyWith(
+                          color: AppColors.textSecondary,
                         ),
                       ),
-                      const SizedBox(height: 3),
-                      Text(
-                        metaParts.join(' · '),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppTypography.tabularFigures(
-                          textTheme.bodySmall!.copyWith(
-                            color: AppColors.textSecondary,
-                          ),
-                        ),
+                    ),
+                    if (hasExceptionTag) ...[
+                      const SizedBox(height: 6),
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 4,
+                        children: [
+                          if (isTransfer && transferMissingTarget)
+                            const _StatusTag(
+                              label: 'Pilih tujuan transfer',
+                              backgroundColor: AppColors.dangerSoft,
+                              textColor: AppColors.danger,
+                            ),
+                          if (item.isDuplicate)
+                            const _StatusTag(
+                              label: 'Duplikat',
+                              backgroundColor: AppColors.warningSoft,
+                              textColor: AppColors.warning,
+                            ),
+                          if (item.confidence == ConfidenceLevel.low)
+                            const _StatusTag(
+                              label: 'Perlu dicek',
+                              backgroundColor: AppColors.elevated,
+                              textColor: AppColors.warning,
+                            ),
+                        ],
                       ),
-                      if (hasExceptionTag) ...[
-                        const SizedBox(height: 6),
-                        Wrap(
-                          spacing: 6,
-                          runSpacing: 4,
-                          children: [
-                            if (isTransfer && transferMissingTarget)
-                              const _StatusTag(
-                                label: 'Pilih tujuan transfer',
-                                backgroundColor: AppColors.dangerSoft,
-                                textColor: AppColors.danger,
-                              ),
-                            if (item.isDuplicate)
-                              const _StatusTag(
-                                label: 'Duplikat',
-                                backgroundColor: AppColors.warningSoft,
-                                textColor: AppColors.warning,
-                              ),
-                            if (item.confidence == ConfidenceLevel.low)
-                              const _StatusTag(
-                                label: 'Perlu dicek',
-                                backgroundColor: AppColors.elevated,
-                                textColor: AppColors.warning,
-                              ),
-                          ],
-                        ),
-                      ],
                     ],
-                  ),
+                  ],
                 ),
-                const SizedBox(width: 8),
-                AmountText(
-                  item.amount,
-                  showSign: isIncome,
-                  isPositive: isIncome,
-                  isNegative: !isIncome && !isTransfer,
-                  style: textTheme.bodyMedium?.copyWith(
-                    fontWeight: FontWeight.w600,
-                  ),
-                  color: amountColor,
+              ),
+              const SizedBox(width: 8),
+              AmountText(
+                item.amount,
+                showSign: isIncome,
+                isPositive: isIncome,
+                isNegative: !isIncome && !isTransfer,
+                style: textTheme.bodyMedium?.copyWith(
+                  fontWeight: FontWeight.w600,
                 ),
-                const SizedBox(width: 2),
-                IconButton(
-                  tooltip: 'Edit transaksi',
-                  onPressed: onTap,
-                  visualDensity: VisualDensity.compact,
-                  constraints: const BoxConstraints(
-                    minWidth: 36,
-                    minHeight: 36,
-                  ),
-                  padding: const EdgeInsets.all(6),
-                  icon: const Icon(
-                    Icons.edit_outlined,
-                    size: 18,
-                    color: AppColors.textSecondary,
-                  ),
+                color: amountColor,
+              ),
+              const SizedBox(width: 2),
+              IconButton(
+                tooltip: 'Edit transaksi',
+                onPressed: onTap,
+                visualDensity: VisualDensity.compact,
+                constraints: const BoxConstraints(
+                  minWidth: 34,
+                  minHeight: 34,
                 ),
-              ],
-            ),
+                padding: const EdgeInsets.all(5),
+                icon: const Icon(
+                  Icons.edit_outlined,
+                  size: 18,
+                  color: AppColors.textSecondary,
+                ),
+              ),
+              IconButton(
+                tooltip: 'Hapus transaksi',
+                onPressed: onDelete,
+                visualDensity: VisualDensity.compact,
+                constraints: const BoxConstraints(
+                  minWidth: 34,
+                  minHeight: 34,
+                ),
+                padding: const EdgeInsets.all(5),
+                icon: const Icon(
+                  Icons.delete_outline,
+                  size: 18,
+                  color: AppColors.danger,
+                ),
+              ),
+            ],
           ),
         ),
       ),

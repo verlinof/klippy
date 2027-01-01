@@ -1,15 +1,21 @@
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/providers.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/utils/currency_formatter.dart';
 import '../../../core/widgets/category_icon.dart';
 import '../../../core/widgets/klippy_logo.dart';
+import '../../transactions/presentation/widgets/transaction_form_sheet.dart';
+import 'backup_screen.dart';
 
-/// Clean Graphite first-run screen shown when no wallets exist yet.
+/// First-run onboarding screen shown when no wallets exist yet.
+///
+/// Shares the exact rounded outlined input styling and `RupiahInputFormatter`
+/// from [TransactionFormSheet], and offers a direct restore button for users
+/// migrating from a JSON backup.
 class FirstWalletScreen extends ConsumerStatefulWidget {
   const FirstWalletScreen({super.key});
 
@@ -18,6 +24,17 @@ class FirstWalletScreen extends ConsumerStatefulWidget {
 }
 
 class _FirstWalletScreenState extends ConsumerState<FirstWalletScreen> {
+  static const TextStyle _fieldTextStyle = TextStyle(
+    fontSize: 16,
+    fontWeight: FontWeight.w500,
+    height: 1.35,
+    color: AppColors.textPrimary,
+  );
+  static const EdgeInsets _fieldPadding = EdgeInsets.symmetric(
+    horizontal: 15,
+    vertical: 14,
+  );
+
   final _nameController = TextEditingController();
   final _balanceController = TextEditingController();
 
@@ -72,6 +89,14 @@ class _FirstWalletScreenState extends ConsumerState<FirstWalletScreen> {
     }
   }
 
+  void _openBackupRestore() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => const BackupScreen(popOnRestore: true),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
@@ -121,7 +146,7 @@ class _FirstWalletScreenState extends ConsumerState<FirstWalletScreen> {
                           ),
                         ],
                       ),
-                      SizedBox(height: constraints.maxHeight > 680 ? 52 : 32),
+                      SizedBox(height: constraints.maxHeight > 680 ? 48 : 28),
 
                       // Hero heading directly on open canvas
                       Text(
@@ -141,27 +166,22 @@ class _FirstWalletScreenState extends ConsumerState<FirstWalletScreen> {
                           height: 1.4,
                         ),
                       ),
-                      const SizedBox(height: 36),
+                      const SizedBox(height: 32),
 
                       // Wallet name
                       Text(
                         'Nama dompet',
                         style: textTheme.labelMedium?.copyWith(
                           color: AppColors.textSecondary,
-                          fontWeight: FontWeight.w600,
+                          fontWeight: FontWeight.w500,
                         ),
                       ),
-                      const SizedBox(height: 8),
+                      const SizedBox(height: 6),
                       TextField(
                         controller: _nameController,
                         textCapitalization: TextCapitalization.words,
                         textInputAction: TextInputAction.next,
-                        style: const TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w500,
-                          height: 1.35,
-                          color: AppColors.textPrimary,
-                        ),
+                        style: _fieldTextStyle,
                         onChanged: (_) {
                           if (_nameError != null) {
                             setState(() => _nameError = null);
@@ -169,24 +189,26 @@ class _FirstWalletScreenState extends ConsumerState<FirstWalletScreen> {
                         },
                         decoration: InputDecoration(
                           hintText: 'Misal: BNI, Mandiri, GoPay',
-                          errorText: _nameError,
-                          contentPadding: const EdgeInsets.symmetric(
-                            horizontal: 15,
-                            vertical: 14,
+                          hintStyle: _fieldTextStyle.copyWith(
+                            fontWeight: FontWeight.w400,
+                            color:
+                                AppColors.textSecondary.withValues(alpha: 0.72),
                           ),
+                          contentPadding: _fieldPadding,
+                          errorText: _nameError,
                         ),
                       ),
-                      const SizedBox(height: 24),
+                      const SizedBox(height: 18),
 
                       // Symmetrical 4-column kind selector
                       Text(
                         'Jenis dompet',
                         style: textTheme.labelMedium?.copyWith(
                           color: AppColors.textSecondary,
-                          fontWeight: FontWeight.w600,
+                          fontWeight: FontWeight.w500,
                         ),
                       ),
-                      const SizedBox(height: 8),
+                      const SizedBox(height: 6),
                       Row(
                         children: [
                           for (var i = 0; i < _kinds.length; i++) ...[
@@ -203,17 +225,17 @@ class _FirstWalletScreenState extends ConsumerState<FirstWalletScreen> {
                           ],
                         ],
                       ),
-                      const SizedBox(height: 24),
+                      const SizedBox(height: 18),
 
-                      // Initial balance with hero tabular numerals
+                      // Initial balance — identical size & style as wallet name
                       Text(
                         'Saldo awal (opsional)',
                         style: textTheme.labelMedium?.copyWith(
                           color: AppColors.textSecondary,
-                          fontWeight: FontWeight.w600,
+                          fontWeight: FontWeight.w500,
                         ),
                       ),
-                      const SizedBox(height: 8),
+                      const SizedBox(height: 6),
                       TextField(
                         controller: _balanceController,
                         keyboardType: TextInputType.number,
@@ -221,30 +243,24 @@ class _FirstWalletScreenState extends ConsumerState<FirstWalletScreen> {
                         onSubmitted: (_) {
                           if (!_isSaving) _submit();
                         },
-                        inputFormatters: [_FirstWalletRupiahFormatter()],
-                        style: AppTypography.tabularFigures(
-                          const TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w500,
-                            height: 1.35,
-                            color: AppColors.textPrimary,
-                          ),
-                        ),
+                        inputFormatters: const [RupiahInputFormatter()],
+                        style: AppTypography.tabularFigures(_fieldTextStyle),
                         decoration: InputDecoration(
                           prefixText: 'Rp ',
                           prefixStyle: AppTypography.tabularFigures(
-                            const TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w500,
-                              height: 1.35,
+                            _fieldTextStyle.copyWith(
                               color: AppColors.textSecondary,
                             ),
                           ),
                           hintText: '0',
-                          contentPadding: const EdgeInsets.symmetric(
-                            horizontal: 15,
-                            vertical: 14,
+                          hintStyle: AppTypography.tabularFigures(
+                            _fieldTextStyle.copyWith(
+                              fontWeight: FontWeight.w400,
+                              color: AppColors.textSecondary
+                                  .withValues(alpha: 0.72),
+                            ),
                           ),
+                          contentPadding: _fieldPadding,
                         ),
                       ),
                     ],
@@ -262,7 +278,7 @@ class _FirstWalletScreenState extends ConsumerState<FirstWalletScreen> {
             24,
             12,
             24,
-            24 + MediaQuery.viewInsetsOf(context).bottom,
+            20 + MediaQuery.viewInsetsOf(context).bottom,
           ),
           child: Center(
             heightFactor: 1,
@@ -275,10 +291,19 @@ class _FirstWalletScreenState extends ConsumerState<FirstWalletScreen> {
                   FilledButton(
                     onPressed: _isSaving ? null : _submit,
                     style: FilledButton.styleFrom(
-                      minimumSize: const Size.fromHeight(52),
+                      minimumSize: const Size.fromHeight(50),
                     ),
                     child: Text(
                       _isSaving ? 'Menyimpan...' : 'Mulai pakai Klippy',
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  OutlinedButton.icon(
+                    onPressed: _isSaving ? null : _openBackupRestore,
+                    icon: const Icon(Icons.restore_outlined, size: 18),
+                    label: const Text('Pulihkan dari backup JSON'),
+                    style: OutlinedButton.styleFrom(
+                      minimumSize: const Size.fromHeight(48),
                     ),
                   ),
                   const SizedBox(height: 10),
@@ -318,14 +343,14 @@ class _KindTile extends StatelessWidget {
 
     return Material(
       color: selected ? AppColors.accentSoft : AppColors.inputFill,
-      borderRadius: BorderRadius.circular(13),
+      borderRadius: BorderRadius.circular(AppTheme.controlRadius),
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(13),
+        borderRadius: BorderRadius.circular(AppTheme.controlRadius),
         child: Container(
           padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 4),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(13),
+            borderRadius: BorderRadius.circular(AppTheme.controlRadius),
             border: Border.all(
               color: selected ? AppColors.accent : AppColors.inputBorder,
               width: selected ? 1.5 : 1.2,
@@ -341,8 +366,9 @@ class _KindTile extends StatelessWidget {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                      color:
-                          selected ? AppColors.textPrimary : AppColors.textSecondary,
+                      color: selected
+                          ? AppColors.textPrimary
+                          : AppColors.textSecondary,
                       fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
                     ),
               ),
@@ -350,44 +376,6 @@ class _KindTile extends StatelessWidget {
           ),
         ),
       ),
-    );
-  }
-}
-
-class _FirstWalletRupiahFormatter extends TextInputFormatter {
-  @override
-  TextEditingValue formatEditUpdate(
-    TextEditingValue oldValue,
-    TextEditingValue newValue,
-  ) {
-    final buffer = StringBuffer();
-    for (final rune in newValue.text.runes) {
-      if (rune >= 48 && rune <= 57) {
-        buffer.writeCharCode(rune);
-      }
-    }
-
-    final digits = buffer.toString();
-    if (digits.isEmpty) {
-      return const TextEditingValue();
-    }
-
-    final trimmed = digits.replaceFirst(RegExp(r'^0+'), '');
-    if (trimmed.isEmpty) {
-      return const TextEditingValue();
-    }
-
-    final out = StringBuffer();
-    for (var i = 0; i < trimmed.length; i++) {
-      if (i > 0 && (trimmed.length - i) % 3 == 0) {
-        out.write('.');
-      }
-      out.write(trimmed[i]);
-    }
-    final formatted = out.toString();
-    return TextEditingValue(
-      text: formatted,
-      selection: TextSelection.collapsed(offset: formatted.length),
     );
   }
 }
