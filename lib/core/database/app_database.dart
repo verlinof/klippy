@@ -5,7 +5,7 @@ import 'schema_v1.dart';
 
 /// Opens and migrates Klippy's local SQLite database.
 abstract final class AppDatabase {
-  static const int version = SchemaV1.version;
+  static const int version = 2;
   static const String defaultFileName = 'klippy.db';
 
   /// Opens the SQLite database using [factory] (defaults to platform
@@ -33,7 +33,9 @@ abstract final class AppDatabase {
           await SchemaV1.seedInitialData(db);
         },
         onUpgrade: (db, oldVersion, newVersion) async {
-          // Reserved for future schema migrations.
+          if (oldVersion < 2) {
+            await SchemaV1.seedSnackCategoryMigration(db);
+          }
         },
       ),
     );

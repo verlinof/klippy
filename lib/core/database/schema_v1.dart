@@ -91,53 +91,60 @@ abstract final class SchemaV1 {
         sortOrder: 0,
       ),
       (
+        id: 'cat-exp-snack',
+        name: 'Jajan & Minuman',
+        type: 'expense',
+        iconKey: 'drink',
+        sortOrder: 1,
+      ),
+      (
         id: 'cat-exp-shopping',
         name: 'Belanja',
         type: 'expense',
         iconKey: 'shopping',
-        sortOrder: 1,
+        sortOrder: 2,
       ),
       (
         id: 'cat-exp-transport',
         name: 'Transport',
         type: 'expense',
         iconKey: 'transport',
-        sortOrder: 2,
+        sortOrder: 3,
       ),
       (
         id: 'cat-exp-bills',
         name: 'Tagihan',
         type: 'expense',
         iconKey: 'bills',
-        sortOrder: 3,
+        sortOrder: 4,
       ),
       (
         id: 'cat-exp-entertainment',
         name: 'Hiburan',
         type: 'expense',
         iconKey: 'entertainment',
-        sortOrder: 4,
+        sortOrder: 5,
       ),
       (
         id: 'cat-exp-health',
         name: 'Kesehatan',
         type: 'expense',
         iconKey: 'health',
-        sortOrder: 5,
+        sortOrder: 6,
       ),
       (
         id: 'cat-exp-education',
         name: 'Pendidikan',
         type: 'expense',
         iconKey: 'education',
-        sortOrder: 6,
+        sortOrder: 7,
       ),
       (
         id: 'cat-exp-other',
         name: 'Lainnya',
         type: 'expense',
         iconKey: 'other',
-        sortOrder: 7,
+        sortOrder: 8,
       ),
       (
         id: 'cat-inc-salary',
@@ -189,22 +196,43 @@ abstract final class SchemaV1 {
 
     const keywordsByCategory = <String, List<String>>{
       'cat-exp-food': [
-        'kopi',
         'warung',
         'resto',
         'gofood',
         'grabfood',
         'shopeefood',
         'makan',
-        'cafe',
-        'kafe',
         'warteg',
         'bakso',
         'nasi',
+        'soto',
+        'bubur',
+        'mie',
+      ],
+      'cat-exp-snack': [
+        'jajan',
+        'minum',
+        'kopi',
+        'cafe',
+        'kafe',
         'starbucks',
         'bakery',
         'mixue',
         'chatime',
+        'boba',
+        'es teh',
+        'matcha',
+        'janji jiwa',
+        'kenangan',
+        'fore',
+        'tomoro',
+        'haus',
+        'snack',
+        'martabak',
+        'gorengan',
+        'donat',
+        'roti',
+        'cimory',
       ],
       'cat-exp-shopping': [
         'indomaret',
@@ -314,5 +342,107 @@ abstract final class SchemaV1 {
     }
 
     await batch.commit(noResult: true);
+  }
+
+  /// Idempotent v1 -> v2 seed migration adding the default `Jajan & Minuman`
+  /// category and moving cafe/drink keywords out of `Makanan`.
+  static Future<void> seedSnackCategoryMigration(Database db) async {
+    const snackId = 'cat-exp-snack';
+    const snackKeywords = [
+      'jajan',
+      'minum',
+      'kopi',
+      'cafe',
+      'kafe',
+      'starbucks',
+      'bakery',
+      'mixue',
+      'chatime',
+      'boba',
+      'es teh',
+      'matcha',
+      'janji jiwa',
+      'kenangan',
+      'fore',
+      'tomoro',
+      'haus',
+      'snack',
+      'martabak',
+      'gorengan',
+      'donat',
+      'roti',
+      'cimory',
+    ];
+
+    final existing = await db.query(
+      'categories',
+      columns: ['id'],
+      where: 'id = ?',
+      whereArgs: [snackId],
+      limit: 1,
+    );
+    if (existing.isNotEmpty) return;
+
+    await db.transaction((txn) async {
+      await txn.rawUpdate('''
+        UPDATE categories
+        SET sort_order = sort_order + 1
+        WHERE type = 'expense'
+          AND is_default = 1
+          AND id != 'cat-exp-food'
+          AND id != ?
+      ''', [snackId]);
+
+      await txn.insert(
+        'categories',
+        {
+          'id': snackId,
+          'name': 'Jajan & Minuman',
+          'type': 'expense',
+          'icon_key': 'drink',
+          'is_default': 1,
+          'sort_order': 1,
+        },
+        conflictAlgorithm: ConflictAlgorithm.ignore,
+      );
+
+      final existingSnackKws = await txn.query(
+        'category_keywords',
+        columns: ['keyword'],
+        where: 'category_id = ?',
+        whereArgs: [snackId],
+      );
+      final present = existingSnackKws
+          .map((row) => (row['keyword'] as String).toLowerCase())
+          .toSet();
+
+      for (final kw in snackKeywords) {
+        await txn.update(
+          'category_keywords',
+          {'category_id': snackId},
+          where: 'category_id = ? AND LOWER(keyword) = ?',
+          whereArgs: ['cat-exp-food', kw],
+        );
+
+        final alreadyMoved = await txn.query(
+          'category_keywords',
+          columns: ['id'],
+          where: 'category_id = ? AND LOWER(keyword) = ?',
+          whereArgs: [snackId, kw],
+          limit: 1,
+        );
+        if (alreadyMoved.isEmpty && !present.contains(kw)) {
+          await txn.insert(
+            'category_keywords',
+            {
+              'id': 'kw-snack-${kw.replaceAll(' ', '-')}',
+              'category_id': snackId,
+              'keyword': kw,
+            },
+            conflictAlgorithm: ConflictAlgorithm.ignore,
+          );
+        }
+      }
+    });
   }
 }

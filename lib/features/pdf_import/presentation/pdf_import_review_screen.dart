@@ -710,12 +710,12 @@ class _PdfTransactionRow extends StatelessWidget {
         ? AppColors.inflowSoft
         : isTransfer
             ? AppColors.accentSoft
-            : AppColors.elevated;
+            : null;
     final badgeIconColor = isIncome
         ? AppColors.inflow
         : isTransfer
             ? AppColors.accent
-            : AppColors.iconMuted;
+            : null;
 
     final hasExceptions =
         item.isDuplicate || hasBalanceMismatch || isInvalidTransfer;

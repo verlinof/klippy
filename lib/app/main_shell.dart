@@ -103,10 +103,10 @@ class _KlippyBottomBar extends StatelessWidget {
                     message: 'Tambah transaksi',
                     child: Material(
                       color: AppColors.accentSolid,
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(14),
                       child: InkWell(
                         onTap: onAddTap,
-                        borderRadius: BorderRadius.circular(12),
+                        borderRadius: BorderRadius.circular(14),
                         child: const SizedBox(
                           width: 44,
                           height: 40,

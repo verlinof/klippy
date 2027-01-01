@@ -172,31 +172,43 @@ class HomeScreen extends ConsumerWidget {
                         ),
                       ],
                       const SizedBox(height: 20),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: _CashflowInlineStat(
-                              label: 'Pemasukan',
-                              amount: income,
-                              color: AppColors.inflow,
-                              hidden: hideBalance,
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 14,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppColors.surface,
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(color: AppColors.border),
+                        ),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: _CashflowInlineStat(
+                                label: 'Pemasukan',
+                                amount: income,
+                                color: AppColors.inflow,
+                                hidden: hideBalance,
+                              ),
                             ),
-                          ),
-                          Container(
-                            width: 1,
-                            height: 28,
-                            margin: const EdgeInsets.symmetric(horizontal: 16),
-                            color: AppColors.border,
-                          ),
-                          Expanded(
-                            child: _CashflowInlineStat(
-                              label: 'Pengeluaran',
-                              amount: expense,
-                              color: AppColors.textPrimary,
-                              hidden: hideBalance,
+                            Container(
+                              width: 1,
+                              height: 30,
+                              margin:
+                                  const EdgeInsets.symmetric(horizontal: 16),
+                              color: AppColors.border,
                             ),
-                          ),
-                        ],
+                            Expanded(
+                              child: _CashflowInlineStat(
+                                label: 'Pengeluaran',
+                                amount: expense,
+                                color: AppColors.textPrimary,
+                                hidden: hideBalance,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ],
                   ),

@@ -8,10 +8,10 @@ import 'app_typography.dart';
 /// Uses warm charcoal surfaces, crisp rounded input outlines (`13px`), subtle
 /// hairline borders, and Notion-style soft rectangular chips/tags.
 abstract final class AppTheme {
-  static const double sheetRadius = 20;
-  static const double cardRadius = 12;
-  static const double controlRadius = 13;
-  static const double chipRadius = 9;
+  static const double sheetRadius = 22;
+  static const double cardRadius = 16;
+  static const double controlRadius = 14;
+  static const double chipRadius = 10;
   static const double pillRadius = 999;
 
   static ThemeData dark() {
@@ -252,10 +252,10 @@ abstract final class AppTheme {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(5)),
         side: const BorderSide(color: AppColors.textSecondary, width: 1.5),
         fillColor: WidgetStateProperty.resolveWith((states) {
-          if (states.contains(WidgetState.selected)) return AppColors.accentSolid;
+          if (states.contains(WidgetState.selected)) return AppColors.accent;
           return Colors.transparent;
         }),
-        checkColor: const WidgetStatePropertyAll(AppColors.onAccent),
+        checkColor: const WidgetStatePropertyAll(Color(0xFF0E0F11)),
       ),
       switchTheme: SwitchThemeData(
         thumbColor: WidgetStateProperty.resolveWith((states) {
@@ -263,11 +263,11 @@ abstract final class AppTheme {
           return AppColors.textSecondary;
         }),
         trackColor: WidgetStateProperty.resolveWith((states) {
-          if (states.contains(WidgetState.selected)) return AppColors.accentSolid;
+          if (states.contains(WidgetState.selected)) return AppColors.accent;
           return AppColors.elevated;
         }),
         trackOutlineColor: WidgetStateProperty.resolveWith((states) {
-          if (states.contains(WidgetState.selected)) return AppColors.accentSolid;
+          if (states.contains(WidgetState.selected)) return AppColors.accent;
           return AppColors.inputBorder;
         }),
       ),

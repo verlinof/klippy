@@ -38,12 +38,12 @@ class TransactionRow extends StatelessWidget {
         ? AppColors.inflowSoft
         : isTransfer
             ? AppColors.accentSoft
-            : AppColors.surface;
+            : null;
     final badgeIconColor = isIncome
         ? AppColors.inflow
         : isTransfer
             ? AppColors.accent
-            : AppColors.iconMuted;
+            : null;
 
     final amountColor = isIncome
         ? AppColors.inflow

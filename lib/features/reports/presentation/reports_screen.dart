@@ -324,8 +324,6 @@ class _CategoryBreakdownRow extends StatelessWidget {
                       entry.iconKey,
                       size: 36,
                       iconSize: 18,
-                      backgroundColor: AppColors.surface,
-                      iconColor: AppColors.iconMuted,
                     ),
                     const SizedBox(width: 14),
                     Expanded(

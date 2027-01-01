@@ -156,7 +156,12 @@ class _FirstWalletScreenState extends ConsumerState<FirstWalletScreen> {
                         controller: _nameController,
                         textCapitalization: TextCapitalization.words,
                         textInputAction: TextInputAction.next,
-                        style: textTheme.bodyLarge,
+                        style: const TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w500,
+                          height: 1.35,
+                          color: AppColors.textPrimary,
+                        ),
                         onChanged: (_) {
                           if (_nameError != null) {
                             setState(() => _nameError = null);
@@ -166,8 +171,8 @@ class _FirstWalletScreenState extends ConsumerState<FirstWalletScreen> {
                           hintText: 'Misal: BNI, Mandiri, GoPay',
                           errorText: _nameError,
                           contentPadding: const EdgeInsets.symmetric(
-                            horizontal: 16,
-                            vertical: 16,
+                            horizontal: 15,
+                            vertical: 14,
                           ),
                         ),
                       ),
@@ -218,33 +223,27 @@ class _FirstWalletScreenState extends ConsumerState<FirstWalletScreen> {
                         },
                         inputFormatters: [_FirstWalletRupiahFormatter()],
                         style: AppTypography.tabularFigures(
-                          textTheme.titleLarge!.copyWith(
-                            fontSize: 20,
-                            fontWeight: FontWeight.w600,
+                          const TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w500,
+                            height: 1.35,
+                            color: AppColors.textPrimary,
                           ),
                         ),
                         decoration: InputDecoration(
-                          prefixIcon: Padding(
-                            padding: const EdgeInsets.only(left: 16, right: 6),
-                            child: Text(
-                              'Rp',
-                              style: AppTypography.tabularFigures(
-                                textTheme.titleLarge!.copyWith(
-                                  fontSize: 20,
-                                  fontWeight: FontWeight.w600,
-                                  color: AppColors.textSecondary,
-                                ),
-                              ),
+                          prefixText: 'Rp ',
+                          prefixStyle: AppTypography.tabularFigures(
+                            const TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w500,
+                              height: 1.35,
+                              color: AppColors.textSecondary,
                             ),
-                          ),
-                          prefixIconConstraints: const BoxConstraints(
-                            minWidth: 0,
-                            minHeight: 0,
                           ),
                           hintText: '0',
                           contentPadding: const EdgeInsets.symmetric(
-                            horizontal: 16,
-                            vertical: 16,
+                            horizontal: 15,
+                            vertical: 14,
                           ),
                         ),
                       ),

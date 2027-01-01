@@ -58,13 +58,18 @@ void main() {
       final incomeCats = await categoryRepo.getCategories(type: 'income');
 
       expect(expenseCats.map((c) => c.name), contains('Makanan'));
+      expect(expenseCats.map((c) => c.name), contains('Jajan & Minuman'));
       expect(expenseCats.map((c) => c.name), contains('Tagihan'));
       expect(expenseCats.map((c) => c.name), contains('Lainnya'));
       expect(incomeCats.map((c) => c.name), contains('Gaji'));
       expect(incomeCats.map((c) => c.name), contains('Refund'));
 
       final rules = await categoryRepo.getKeywordRules();
-      expect(rules.any((r) => r.keyword == 'kopi'), isTrue);
+      expect(
+        rules.firstWhere((r) => r.keyword == 'kopi').categoryName,
+        'Jajan & Minuman',
+      );
+      expect(rules.any((r) => r.keyword == 'jajan'), isTrue);
       expect(rules.any((r) => r.keyword == 'pln'), isTrue);
       expect(rules.any((r) => r.keyword == 'gofood'), isTrue);
       expect(rules.any((r) => r.keyword == 'gaji'), isTrue);

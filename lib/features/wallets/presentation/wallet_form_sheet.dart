@@ -197,6 +197,12 @@ class _WalletFormSheetState extends ConsumerState<WalletFormSheet> {
               TextField(
                 controller: _nameController,
                 textCapitalization: TextCapitalization.words,
+                style: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w500,
+                  height: 1.35,
+                  color: AppColors.textPrimary,
+                ),
                 onChanged: (_) {
                   if (_nameError != null) setState(() => _nameError = null);
                 },
@@ -245,9 +251,24 @@ class _WalletFormSheetState extends ConsumerState<WalletFormSheet> {
                 controller: _initialBalanceController,
                 keyboardType: TextInputType.number,
                 inputFormatters: [_DigitsDotsFormatter()],
-                style: AppTypography.tabularFigures(textTheme.bodyLarge!),
-                decoration: const InputDecoration(
+                style: AppTypography.tabularFigures(
+                  const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w500,
+                    height: 1.35,
+                    color: AppColors.textPrimary,
+                  ),
+                ),
+                decoration: InputDecoration(
                   prefixText: 'Rp ',
+                  prefixStyle: AppTypography.tabularFigures(
+                    const TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w500,
+                      height: 1.35,
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
                   hintText: '0',
                 ),
               ),

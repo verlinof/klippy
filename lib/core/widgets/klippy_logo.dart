@@ -68,7 +68,7 @@ class _KlippyLogoPainter extends CustomPainter {
         ..strokeCap = StrokeCap.round,
     );
 
-    // Notion blue geometric clip-chevron.
+    // Cobalt geometric clip-chevron.
     final chevronPath = Path()
       ..moveTo(67, 35)
       ..lineTo(52, 54)
@@ -76,7 +76,7 @@ class _KlippyLogoPainter extends CustomPainter {
     canvas.drawPath(
       chevronPath,
       Paint()
-        ..color = AppColors.accentSolid
+        ..color = AppColors.accent
         ..style = PaintingStyle.stroke
         ..strokeWidth = 8.2
         ..strokeCap = StrokeCap.round

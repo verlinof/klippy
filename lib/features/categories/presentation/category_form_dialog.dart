@@ -2,21 +2,38 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/providers.dart';
-import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/category_icon.dart';
 import '../domain/category.dart';
 
 const kCategoryIconOptions = [
   'food',
+  'drink',
+  'snack',
+  'groceries',
   'shopping',
+  'clothes',
+  'gift',
   'transport',
+  'motorcycle',
+  'fuel',
+  'travel',
   'bills',
+  'electricity',
+  'internet',
+  'phone',
+  'home',
   'entertainment',
+  'game',
+  'music',
   'health',
+  'fitness',
   'education',
+  'pets',
   'salary',
   'bonus',
+  'investment',
   'refund',
+  'savings',
   'transfer',
   'wallet',
   'other',
@@ -114,8 +131,8 @@ class _CategoryFormDialogState extends State<_CategoryFormDialog> {
             ),
             const SizedBox(height: 8),
             Wrap(
-              spacing: 10,
-              runSpacing: 10,
+              spacing: 8,
+              runSpacing: 8,
               children: [
                 for (final key in kCategoryIconOptions)
                   InkWell(
@@ -127,14 +144,14 @@ class _CategoryFormDialogState extends State<_CategoryFormDialog> {
                         borderRadius: BorderRadius.circular(12),
                         border: Border.all(
                           color: _selectedIcon == key
-                              ? AppColors.accent
+                              ? CategoryIcon.tone(key).foreground
                               : Colors.transparent,
-                          width: 1.5,
+                          width: 1.6,
                         ),
                       ),
                       child: CategoryIcon.badge(
                         key,
-                        size: 42,
+                        size: 40,
                         iconSize: 20,
                       ),
                     ),

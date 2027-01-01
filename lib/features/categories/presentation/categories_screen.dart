@@ -8,8 +8,8 @@ import '../../../core/widgets/empty_state.dart';
 import '../domain/category.dart';
 import 'category_form_dialog.dart';
 
-/// Manages expense/income categories and auto-categorization keywords used by
-/// the local OCR parser.
+/// Manages expense/income categories and auto-categorization keywords with
+/// collapsible cards (collapsed by default) so the full list stays scannable.
 class CategoriesScreen extends ConsumerStatefulWidget {
   const CategoriesScreen({super.key});
 
@@ -19,6 +19,15 @@ class CategoriesScreen extends ConsumerStatefulWidget {
 
 class _CategoriesScreenState extends ConsumerState<CategoriesScreen> {
   String _selectedType = 'expense';
+  final Set<String> _expandedIds = {};
+
+  void _toggleExpanded(String categoryId) {
+    setState(() {
+      if (!_expandedIds.add(categoryId)) {
+        _expandedIds.remove(categoryId);
+      }
+    });
+  }
 
   Future<void> _showCategoryDialog({Category? existing}) async {
     await showCategoryFormDialog(
@@ -56,6 +65,7 @@ class _CategoriesScreenState extends ConsumerState<CategoriesScreen> {
 
     if (confirmed != true || !mounted) return;
     await ref.read(categoryRepositoryProvider).deleteCategory(category.id);
+    _expandedIds.remove(category.id);
     refreshAllData(ref);
   }
 
@@ -67,7 +77,7 @@ class _CategoriesScreenState extends ConsumerState<CategoriesScreen> {
       context: context,
       builder: (dialogContext) => StatefulBuilder(
         builder: (dialogContext, setDialogState) => AlertDialog(
-          title: Text('Tambah kata kunci'),
+          title: const Text('Tambah kata kunci'),
           content: TextField(
             controller: controller,
             autofocus: true,
@@ -104,6 +114,7 @@ class _CategoriesScreenState extends ConsumerState<CategoriesScreen> {
     await ref
         .read(categoryRepositoryProvider)
         .addKeyword(category.id, keyword);
+    setState(() => _expandedIds.add(category.id));
     refreshAllData(ref);
   }
 
@@ -131,12 +142,13 @@ class _CategoriesScreenState extends ConsumerState<CategoriesScreen> {
         child: Column(
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 14),
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
               child: Container(
                 padding: const EdgeInsets.all(4),
                 decoration: BoxDecoration(
                   color: AppColors.surface,
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: AppColors.border),
                 ),
                 child: Row(
                   children: [
@@ -177,140 +189,197 @@ class _CategoriesScreenState extends ConsumerState<CategoriesScreen> {
                           ),
                           itemCount: categories.length + 1,
                           separatorBuilder: (_, _) =>
-                              const SizedBox(height: 14),
+                              const SizedBox(height: 10),
                           itemBuilder: (context, index) {
                             if (index == categories.length) {
                               return Padding(
                                 padding:
-                                    const EdgeInsets.only(top: 4, bottom: 8),
+                                    const EdgeInsets.only(top: 6, bottom: 8),
                                 child: OutlinedButton.icon(
                                   onPressed: () => _showCategoryDialog(),
-                                  icon: const Icon(Icons.add_outlined, size: 18),
+                                  icon:
+                                      const Icon(Icons.add_outlined, size: 18),
                                   label: Text(
                                     _selectedType == 'expense'
                                         ? 'Tambah kategori pengeluaran'
                                         : 'Tambah kategori pemasukan',
                                   ),
                                   style: OutlinedButton.styleFrom(
-                                    minimumSize: const Size.fromHeight(50),
+                                    minimumSize: const Size.fromHeight(48),
                                     side: const BorderSide(
-                                      color: AppColors.border,
+                                      color: AppColors.inputBorder,
                                     ),
-                                    foregroundColor: AppColors.accent,
+                                    foregroundColor: AppColors.textPrimary,
                                   ),
                                 ),
                               );
                             }
+
                             final category = categories[index];
-                            return Container(
-                              padding: const EdgeInsets.all(16),
-                              decoration: BoxDecoration(
-                                color: AppColors.surface,
+                            final isExpanded =
+                                _expandedIds.contains(category.id);
+
+                            return Material(
+                              color: AppColors.surface,
+                              shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(14),
+                                side: const BorderSide(color: AppColors.border),
                               ),
+                              clipBehavior: Clip.antiAlias,
                               child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
                                 children: [
-                                  Row(
-                                    children: [
-                                      CategoryIcon.badge(
-                                        category.iconKey,
-                                        size: 40,
-                                        iconSize: 19,
+                                  InkWell(
+                                    onTap: () => _toggleExpanded(category.id),
+                                    child: Padding(
+                                      padding: const EdgeInsets.fromLTRB(
+                                        14,
+                                        12,
+                                        8,
+                                        12,
                                       ),
-                                      const SizedBox(width: 12),
-                                      Expanded(
-                                        child: Column(
-                                          crossAxisAlignment:
-                                              CrossAxisAlignment.start,
-                                          children: [
-                                            Text(
-                                              category.name,
-                                              style: textTheme.titleMedium,
-                                            ),
-                                            const SizedBox(height: 2),
-                                            Text(
-                                              '${category.keywords.length} kata kunci',
-                                              style: textTheme.labelSmall,
-                                            ),
-                                          ],
-                                        ),
-                                      ),
-                                      IconButton(
-                                        tooltip: 'Edit kategori',
-                                        onPressed: () => _showCategoryDialog(
-                                          existing: category,
-                                        ),
-                                        style: IconButton.styleFrom(
-                                          minimumSize: const Size(40, 40),
-                                        ),
-                                        icon: const Icon(
-                                          Icons.edit_outlined,
-                                          size: 19,
-                                          color: AppColors.textSecondary,
-                                        ),
-                                      ),
-                                      IconButton(
-                                        tooltip: 'Hapus kategori',
-                                        onPressed: () =>
-                                            _confirmDeleteCategory(category),
-                                        style: IconButton.styleFrom(
-                                          minimumSize: const Size(40, 40),
-                                        ),
-                                        icon: const Icon(
-                                          Icons.delete_outline,
-                                          size: 19,
-                                          color: AppColors.danger,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                  const SizedBox(height: 14),
-                                  Wrap(
-                                    spacing: 8,
-                                    runSpacing: 10,
-                                    children: [
-                                      for (final kw in category.keywords)
-                                        InputChip(
-                                          label: Text(kw.keyword),
-                                          backgroundColor: AppColors.elevated,
-                                          padding: const EdgeInsets.symmetric(
-                                            horizontal: 8,
-                                            vertical: 6,
+                                      child: Row(
+                                        children: [
+                                          CategoryIcon.badge(
+                                            category.iconKey,
+                                            size: 38,
+                                            iconSize: 18,
                                           ),
-                                          deleteIcon: const Icon(
-                                            Icons.close_outlined,
-                                            size: 15,
+                                          const SizedBox(width: 12),
+                                          Expanded(
+                                            child: Column(
+                                              crossAxisAlignment:
+                                                  CrossAxisAlignment.start,
+                                              children: [
+                                                Text(
+                                                  category.name,
+                                                  maxLines: 1,
+                                                  overflow:
+                                                      TextOverflow.ellipsis,
+                                                  style: textTheme.titleMedium,
+                                                ),
+                                                const SizedBox(height: 2),
+                                                Text(
+                                                  '${category.keywords.length} kata kunci',
+                                                  style: textTheme.labelSmall,
+                                                ),
+                                              ],
+                                            ),
                                           ),
-                                          onDeleted: () async {
-                                            await ref
-                                                .read(categoryRepositoryProvider)
-                                                .deleteKeyword(kw.id);
-                                            refreshAllData(ref);
-                                          },
-                                        ),
-                                      ActionChip(
-                                        avatar: const Icon(
-                                          Icons.add_outlined,
-                                          size: 16,
-                                          color: AppColors.accent,
-                                        ),
-                                        label: const Text('Kata kunci'),
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 8,
-                                          vertical: 6,
-                                        ),
-                                        labelStyle:
-                                            textTheme.labelMedium?.copyWith(
-                                          color: AppColors.accent,
-                                          fontWeight: FontWeight.w600,
-                                        ),
-                                        backgroundColor: AppColors.accentSoft,
-                                        onPressed: () =>
-                                            _showAddKeywordDialog(category),
+                                          IconButton(
+                                            tooltip: 'Edit kategori',
+                                            onPressed: () =>
+                                                _showCategoryDialog(
+                                              existing: category,
+                                            ),
+                                            visualDensity:
+                                                VisualDensity.compact,
+                                            style: IconButton.styleFrom(
+                                              minimumSize: const Size(36, 36),
+                                            ),
+                                            icon: const Icon(
+                                              Icons.edit_outlined,
+                                              size: 18,
+                                              color: AppColors.textSecondary,
+                                            ),
+                                          ),
+                                          IconButton(
+                                            tooltip: 'Hapus kategori',
+                                            onPressed: () =>
+                                                _confirmDeleteCategory(
+                                              category,
+                                            ),
+                                            visualDensity:
+                                                VisualDensity.compact,
+                                            style: IconButton.styleFrom(
+                                              minimumSize: const Size(36, 36),
+                                            ),
+                                            icon: const Icon(
+                                              Icons.delete_outline,
+                                              size: 18,
+                                              color: AppColors.danger,
+                                            ),
+                                          ),
+                                          Padding(
+                                            padding: const EdgeInsets.only(
+                                              right: 4,
+                                            ),
+                                            child: Icon(
+                                              isExpanded
+                                                  ? Icons.expand_less_rounded
+                                                  : Icons.expand_more_rounded,
+                                              size: 20,
+                                              color: AppColors.textSecondary,
+                                            ),
+                                          ),
+                                        ],
                                       ),
-                                    ],
+                                    ),
                                   ),
+                                  if (isExpanded) ...[
+                                    const Divider(
+                                      height: 1,
+                                      color: AppColors.border,
+                                    ),
+                                    Padding(
+                                      padding: const EdgeInsets.all(14),
+                                      child: Wrap(
+                                        spacing: 8,
+                                        runSpacing: 8,
+                                        children: [
+                                          for (final kw in category.keywords)
+                                            InputChip(
+                                              label: Text(kw.keyword),
+                                              backgroundColor:
+                                                  AppColors.inputFill,
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                horizontal: 6,
+                                                vertical: 4,
+                                              ),
+                                              deleteIcon: const Icon(
+                                                Icons.close_outlined,
+                                                size: 14,
+                                              ),
+                                              onDeleted: () async {
+                                                await ref
+                                                    .read(
+                                                      categoryRepositoryProvider,
+                                                    )
+                                                    .deleteKeyword(kw.id);
+                                                refreshAllData(ref);
+                                              },
+                                            ),
+                                          ActionChip(
+                                            avatar: const Icon(
+                                              Icons.add_outlined,
+                                              size: 15,
+                                              color: AppColors.accent,
+                                            ),
+                                            label: const Text('Kata kunci'),
+                                            padding:
+                                                const EdgeInsets.symmetric(
+                                              horizontal: 6,
+                                              vertical: 4,
+                                            ),
+                                            labelStyle:
+                                                textTheme.labelMedium?.copyWith(
+                                              color: AppColors.accent,
+                                              fontWeight: FontWeight.w600,
+                                            ),
+                                            backgroundColor:
+                                                AppColors.accentSoft,
+                                            side: BorderSide(
+                                              color: AppColors.accent
+                                                  .withValues(alpha: 0.35),
+                                            ),
+                                            onPressed: () =>
+                                                _showAddKeywordDialog(category),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ],
                                 ],
                               ),
                             );
@@ -340,16 +409,19 @@ class _SegmentButton extends StatelessWidget {
     return Expanded(
       child: Material(
         color: Colors.transparent,
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(10),
         child: InkWell(
           onTap: onTap,
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(10),
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 160),
-            padding: const EdgeInsets.symmetric(vertical: 11),
+            padding: const EdgeInsets.symmetric(vertical: 10),
             decoration: BoxDecoration(
               color: selected ? AppColors.elevated : Colors.transparent,
-              borderRadius: BorderRadius.circular(8),
+              borderRadius: BorderRadius.circular(10),
+              border: selected
+                  ? Border.all(color: AppColors.border)
+                  : null,
             ),
             child: Text(
               label,

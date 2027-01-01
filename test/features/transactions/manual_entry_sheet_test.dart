@@ -142,6 +142,9 @@ void main() {
     await openSheet(tester, initialWalletId: bniBefore.id);
 
     expect(find.text('Catatan (opsional)'), findsNothing);
+    final amountSize = tester.getSize(find.byType(TextField).at(0));
+    final titleSize = tester.getSize(find.byType(TextField).at(1));
+    expect(amountSize.height, equals(titleSize.height));
     await tester.enterText(find.byType(TextField).at(0), '28000');
     await tester.enterText(find.byType(TextField).at(1), 'Kopi Kenangan');
 
