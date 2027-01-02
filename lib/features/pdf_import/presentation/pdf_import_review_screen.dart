@@ -285,6 +285,20 @@ class _PdfImportReviewScreenState extends ConsumerState<PdfImportReviewScreen> {
                               style: textTheme.bodySmall,
                               textAlign: TextAlign.center,
                             ),
+                            if (state.rawText.trim().isNotEmpty) ...[
+                              const SizedBox(height: 16),
+                              OutlinedButton.icon(
+                                onPressed: () => RawOcrSheet.show(
+                                  context,
+                                  rawText: state.rawText,
+                                ),
+                                icon: const Icon(
+                                  Icons.description_outlined,
+                                  size: 18,
+                                ),
+                                label: const Text('Lihat teks PDF'),
+                              ),
+                            ],
                           ],
                         ),
                       ),

@@ -482,4 +482,110 @@ void main() {
     expect(parsed.items.single.type, 'income');
     expect(parsed.summary.balanceMatchesRows, isTrue);
   });
+
+  test('parses BNI statement when Nominal and Saldo are vertically centered on a separate baseline', () {
+    final lines = <PdfPageLine>[
+      _seg(0, 28, 30, 'BNI', width: 50),
+      _seg(0, 390, 30, 'Laporan Mutasi Rekening', width: 170),
+      _seg(0, 50, 120, 'Saldo Awal', width: 60),
+      _seg(0, 50, 136, '1,000,000', width: 60),
+      _seg(0, 30, 170, 'Tanggal & Waktu', width: 80),
+      _seg(0, 130, 170, 'Rincian Transaksi', width: 100),
+      _seg(0, 380, 170, 'Nominal (IDR)', width: 70),
+      _seg(0, 495, 170, 'Saldo (IDR)', width: 70),
+
+      // Row 1: date/details at y=220 and y=236; nominal/saldo centered at y=228 (> tolerance=6.0)
+      _seg(0, 30, 220, '01 Nov 2026', width: 60),
+      _seg(0, 130, 220, 'Pembayaran Qris', width: 90),
+      _seg(0, 390, 228, '-28,000', width: 50),
+      _seg(0, 500, 228, '972,000', width: 60),
+      _seg(0, 30, 236, '09:27:33 WIB', width: 65),
+      _seg(0, 130, 236, 'WARTEG PUTRA GADING', width: 150),
+
+      // Row 2: nominal/saldo centered at y=278
+      _seg(0, 30, 270, '02 Nov 2026', width: 60),
+      _seg(0, 130, 270, 'Transfer', width: 55),
+      _seg(0, 390, 278, '+100,000', width: 55),
+      _seg(0, 500, 278, '1,072,000', width: 65),
+      _seg(0, 30, 286, '11:00:50 WIB', width: 65),
+      _seg(0, 130, 286, 'BNI - BUDI SANTOSO', width: 140),
+    ];
+
+    final parsed = BniPdfParser.parse(
+      PdfExtractResult(pageCount: 1, lines: lines, rawText: 'BNI Laporan Mutasi'),
+    );
+
+    expect(parsed.format, StatementFormat.bni);
+    expect(parsed.items, hasLength(2));
+    expect(parsed.items[0].amount, 28000);
+    expect(parsed.items[0].type, 'expense');
+    expect(parsed.items[0].occurredAt, DateTime(2026, 11, 1, 9, 27, 33));
+    expect(parsed.items[1].amount, 100000);
+    expect(parsed.items[1].type, 'income');
+    expect(parsed.items[1].occurredAt, DateTime(2026, 11, 2, 11, 0, 50));
+    expect(parsed.summary.balanceMatchesRows, isTrue);
+  });
+
+  test('detects BNI statement from Bank Negara Indonesia footer and parses DB/CR & numeric dates', () {
+    final lines = <PdfPageLine>[
+      _seg(0, 390, 30, 'Laporan Mutasi Rekening', width: 170),
+      _seg(0, 30, 170, 'Tanggal & Waktu', width: 80),
+      _seg(0, 130, 170, 'Rincian Transaksi', width: 100),
+      _seg(0, 380, 170, 'Nominal (IDR)', width: 70),
+      _seg(0, 495, 170, 'Saldo (IDR)', width: 70),
+
+      _seg(0, 30, 220, '01/11/2026', width: 60),
+      _seg(0, 130, 220, 'Pembayaran Qris', width: 90),
+      _seg(0, 390, 220, '28,000.00 DB', width: 70),
+      _seg(0, 500, 220, '972,000.00', width: 65),
+      _seg(0, 130, 234, 'WARTEG A', width: 80),
+
+      _seg(0, 30, 260, '02 Nov 26', width: 60),
+      _seg(0, 130, 260, 'Transfer', width: 55),
+      _seg(0, 390, 260, '50,000 CR', width: 60),
+      _seg(0, 500, 260, '1,022,000', width: 65),
+      _seg(0, 130, 274, 'BUDI SANTOSO', width: 100),
+
+      _seg(0, 80, 740, 'PT Bank Negara Indonesia (Persero) Tbk. berizin dan diawasi OJK', width: 350),
+    ];
+
+    final parsed = BniPdfParser.parse(
+      PdfExtractResult(pageCount: 1, lines: lines, rawText: ''),
+    );
+
+    expect(parsed.format, StatementFormat.bni);
+    expect(parsed.items, hasLength(2));
+    expect(parsed.items[0].occurredAt, DateTime(2026, 11, 1));
+    expect(parsed.items[0].amount, 28000);
+    expect(parsed.items[0].type, 'expense');
+    expect(parsed.items[1].occurredAt, DateTime(2026, 11, 2));
+    expect(parsed.items[1].amount, 50000);
+    expect(parsed.items[1].type, 'income');
+  });
+
+  test('generic parser handles multi-line rows where amount is on the following line', () {
+    final lines = <PdfPageLine>[
+      _seg(0, 20, 40, 'e-Statement Rekening'),
+      _seg(0, 20, 80, '14 Nov 2026', width: 70),
+      _seg(0, 120, 80, 'Pembayaran QRIS Indomaret BSD', width: 180),
+      _seg(0, 360, 96, '-Rp 35.000', width: 70),
+
+      _seg(0, 20, 124, '15/11/2026', width: 70),
+      _seg(0, 120, 124, 'Transfer Masuk dari Budi', width: 160),
+      _seg(0, 360, 140, '+Rp 150.000', width: 80),
+    ];
+
+    final parsed = BniPdfParser.parse(
+      PdfExtractResult(pageCount: 1, lines: lines, rawText: 'e-Statement'),
+    );
+
+    expect(parsed.format, StatementFormat.generic);
+    expect(parsed.items, hasLength(2));
+    expect(parsed.items[0].occurredAt, DateTime(2026, 11, 14));
+    expect(parsed.items[0].amount, 35000);
+    expect(parsed.items[0].type, 'expense');
+    expect(parsed.items[1].occurredAt, DateTime(2026, 11, 15));
+    expect(parsed.items[1].amount, 150000);
+    expect(parsed.items[1].type, 'income');
+  });
 }

@@ -141,7 +141,7 @@ class BniPdfParser {
   };
 
   static final RegExp _namedDatePattern = RegExp(
-    r'\b(\d{1,2})\s+([A-Za-z]{3,10})\s+(\d{4})\b',
+    r'\b(\d{1,2})\s+([A-Za-z]{3,10})\s+(\d{4}|\d{2})(?![:\d])\b',
   );
   static final RegExp _numericDatePattern = RegExp(
     r'\b(\d{1,2})[/\-](\d{1,2})[/\-](\d{2,4})\b',
@@ -151,11 +151,11 @@ class BniPdfParser {
     caseSensitive: false,
   );
   static final RegExp _signedAmountPattern = RegExp(
-    r'(?:(DB|CR)\s+)?([+\-−–])?\s*(?:(?:Rp\.?|IDR)\s*)?([+\-−–])?\s*(\d{1,3}(?:[.,]\d{3})+(?:[.,]\d{2})?|\d+(?:[.,]\d{2})?)(?:\s*(DB|CR))?',
+    r'(?:(DB|DR|CR)\s+)?([+\-−–])?\s*(?:(?:Rp\.?|IDR)\s*)?([+\-−–])?\s*(\d{1,3}(?:[.,]\d{3})+(?:[.,]\d{2})?|\d+(?:[.,]\d{2})?)(?:\s*(DB|DR|CR))?',
     caseSensitive: false,
   );
   static final RegExp _plainAmountPattern = RegExp(
-    r'^([+\-−–])?\s*(?:(?:Rp\.?|IDR)\s*)?([+\-−–])?\s*(\d{1,3}(?:[.,]\d{3})+(?:[.,]\d{2})?|\d+(?:[.,]\d{2})?)$',
+    r'^(?:(DB|DR|CR)\s+)?([+\-−–])?\s*(?:(?:Rp\.?|IDR)\s*)?([+\-−–])?\s*(\d{1,3}(?:[.,]\d{3})+(?:[.,]\d{2})?|\d+(?:[.,]\d{2})?)(?:\s*(DB|DR|CR))?$',
     caseSensitive: false,
   );
   static final RegExp _pageNumberPattern = RegExp(
@@ -180,9 +180,35 @@ class BniPdfParser {
     List<CategoryKeywordRule> keywordRules = const [],
     DateTime? referenceDate,
   }) {
-    final validLines = extract.lines
-        .where((line) => line.text.trim().isNotEmpty)
+    var validLines = extract.lines
+        .map(
+          (line) => PdfPageLine(
+            pageIndex: line.pageIndex,
+            text: line.text.replaceAll('\u00A0', ' ').trim(),
+            left: line.left,
+            top: line.top,
+            right: line.right,
+            bottom: line.bottom,
+          ),
+        )
+        .where((line) => line.text.isNotEmpty)
         .toList(growable: false);
+
+    if (validLines.isEmpty && extract.rawText.trim().isNotEmpty) {
+      final rawLines = extract.rawText.replaceAll('\u00A0', ' ').split('\n');
+      validLines = [
+        for (var i = 0; i < rawLines.length; i++)
+          if (rawLines[i].trim().isNotEmpty)
+            PdfPageLine(
+              pageIndex: 0,
+              text: rawLines[i].trim(),
+              left: 0,
+              top: i * 14.0,
+              right: 500,
+              bottom: i * 14.0 + 10.0,
+            ),
+      ];
+    }
 
     if (validLines.isEmpty) {
       return PdfParseResult(
@@ -207,11 +233,30 @@ class BniPdfParser {
     final isBni = _isBniStatement(clusteredText.toString().toLowerCase());
 
     if (isBni) {
-      return _parseBniStatement(
+      final bniResult = _parseBniStatement(
         extract: extract,
         lines: validLines,
         keywordRules: keywordRules,
       );
+      if (bniResult.items.isNotEmpty) {
+        return bniResult;
+      }
+      final fallback = _parseGenericStatement(
+        extract: extract,
+        lines: validLines,
+        keywordRules: keywordRules,
+        referenceDate: referenceDate,
+      );
+      if (fallback.items.isNotEmpty) {
+        return PdfParseResult(
+          format: StatementFormat.bni,
+          summary: bniResult.summary,
+          items: fallback.items,
+          rawText: bniResult.rawText,
+          pageCount: bniResult.pageCount,
+        );
+      }
+      return bniResult;
     }
 
     return _parseGenericStatement(
@@ -291,6 +336,7 @@ class BniPdfParser {
         (lowerText.contains('tanggal & waktu') &&
             lowerText.contains('rincian transaksi'));
     final hasBniBrand = RegExp(r'\bbni\b').hasMatch(lowerText) ||
+        lowerText.contains('bank negara indonesia') ||
         lowerText.contains('taplus') ||
         lowerText.contains('wondr');
     return hasHeader && hasBniBrand;
@@ -442,9 +488,19 @@ class BniPdfParser {
 
         // Continuation line belonging to the active transaction row.
         if (current != null) {
-          final hasTimeOrDetail = _timePattern.hasMatch(rowText) ||
-              row.any((l) => _classifyColumn(l, bounds) == _BniColumn.details);
-          if (hasTimeOrDetail) {
+          final hasContinuation = _timePattern.hasMatch(rowText) ||
+              row.any((l) {
+                final col = _classifyColumn(l, bounds);
+                if (col == _BniColumn.details) return true;
+                if (col == _BniColumn.nominal && current!.amount == null) {
+                  return _parsePlainAmount(l.text) != null;
+                }
+                if (col == _BniColumn.balance && current!.balance == null) {
+                  return _parsePlainAmount(l.text) != null;
+                }
+                return false;
+              });
+          if (hasContinuation) {
             current!.rawParts.add(rowText);
             _absorbRowIntoDraft(current!, row, bounds);
           }
@@ -507,44 +563,39 @@ class BniPdfParser {
 
     for (final pageIndex in pageIndices) {
       final pageRows = _clusterPageRows(pages[pageIndex]!);
-      for (final row in pageRows) {
-        final rowText = row.map((l) => l.text.trim()).join(' ').trim();
-        if (rowText.isEmpty) continue;
-        rawRows.add(rowText);
-        if (_footerPattern.hasMatch(rowText) ||
-            _pageNumberPattern.hasMatch(rowText)) {
-          continue;
-        }
+      DateTime? pendingDate;
+      int pendingHour = 0;
+      int pendingMinute = 0;
+      int pendingSecond = 0;
+      final pendingDescParts = <String>[];
+      final pendingRawParts = <String>[];
 
-        final parsedDate = _parseAnyDate(rowText);
-        final amountInfo = _extractSignedAmountFromText(rowText);
-        if (parsedDate == null || amountInfo == null) continue;
+      void clearPending() {
+        pendingDate = null;
+        pendingHour = 0;
+        pendingMinute = 0;
+        pendingSecond = 0;
+        pendingDescParts.clear();
+        pendingRawParts.clear();
+      }
 
-        final timeMatch = _timePattern.firstMatch(rowText);
-        final occurredAt = DateTime(
-          parsedDate.date.year,
-          parsedDate.date.month,
-          parsedDate.date.day,
-          timeMatch != null ? int.parse(timeMatch.group(1)!) : 0,
-          timeMatch != null ? int.parse(timeMatch.group(2)!) : 0,
-          timeMatch?.group(3) != null ? int.parse(timeMatch!.group(3)!) : 0,
-        );
-
-        var description = rowText
-            .replaceAll(parsedDate.raw, ' ')
-            .replaceAll(amountInfo.raw, ' ');
-        if (timeMatch != null) {
-          description = description.replaceAll(timeMatch.group(0)!, ' ');
-        }
-        description = _collapseSpaces(description).trim();
-        if (description.isEmpty) description = 'Transaksi';
-
+      void emitItem({
+        required DateTime date,
+        required int hour,
+        required int minute,
+        required int second,
+        required String rawDescription,
+        required ({int amount, String type, String raw}) amountInfo,
+        required String rawLine,
+      }) {
+        final description = _collapseSpaces(rawDescription).trim().isEmpty
+            ? 'Transaksi'
+            : _collapseSpaces(rawDescription).trim();
         final matchedRule = _matchCategory(
           text: description,
           type: amountInfo.type,
           rules: keywordRules,
         );
-
         items.add(
           ParsedTransaction(
             id: _uuid.v4(),
@@ -554,17 +605,123 @@ class BniPdfParser {
             categoryId: matchedRule?.categoryId,
             categoryName: matchedRule?.categoryName,
             occurredAt: DateTime(
-              occurredAt.year == 0 ? fallbackDate.year : occurredAt.year,
-              occurredAt.month,
-              occurredAt.day,
-              occurredAt.hour,
-              occurredAt.minute,
-              occurredAt.second,
+              date.year == 0 ? fallbackDate.year : date.year,
+              date.month,
+              date.day,
+              hour,
+              minute,
+              second,
             ),
             confidence: ConfidenceLevel.medium,
-            rawLine: rowText,
+            rawLine: rawLine,
           ),
         );
+      }
+
+      for (final row in pageRows) {
+        final rowText = row.map((l) => l.text.trim()).join(' ').trim();
+        if (rowText.isEmpty) continue;
+        rawRows.add(rowText);
+        if (_footerPattern.hasMatch(rowText) ||
+            _pageNumberPattern.hasMatch(rowText)) {
+          clearPending();
+          continue;
+        }
+
+        final parsedDate = _parseAnyDate(rowText);
+        final amountInfo = _extractSignedAmountFromText(rowText);
+        final timeMatch = _timePattern.firstMatch(rowText);
+
+        if (parsedDate != null && amountInfo != null) {
+          clearPending();
+          var description = rowText
+              .replaceAll(parsedDate.raw, ' ')
+              .replaceAll(amountInfo.raw, ' ');
+          if (timeMatch != null) {
+            description = description.replaceAll(timeMatch.group(0)!, ' ');
+          }
+          emitItem(
+            date: parsedDate.date,
+            hour: timeMatch != null ? int.parse(timeMatch.group(1)!) : 0,
+            minute: timeMatch != null ? int.parse(timeMatch.group(2)!) : 0,
+            second: timeMatch?.group(3) != null
+                ? int.parse(timeMatch!.group(3)!)
+                : 0,
+            rawDescription: description,
+            amountInfo: amountInfo,
+            rawLine: rowText,
+          );
+          continue;
+        }
+
+        if (parsedDate != null) {
+          clearPending();
+          pendingDate = parsedDate.date;
+          pendingHour = timeMatch != null ? int.parse(timeMatch.group(1)!) : 0;
+          pendingMinute = timeMatch != null ? int.parse(timeMatch.group(2)!) : 0;
+          pendingSecond = timeMatch?.group(3) != null
+              ? int.parse(timeMatch!.group(3)!)
+              : 0;
+          var description = rowText.replaceAll(parsedDate.raw, ' ');
+          if (timeMatch != null) {
+            description = description.replaceAll(timeMatch.group(0)!, ' ');
+          }
+          description = _collapseSpaces(description).trim();
+          if (description.isNotEmpty) {
+            pendingDescParts.add(description);
+          }
+          pendingRawParts.add(rowText);
+          continue;
+        }
+
+        if (pendingDate != null && amountInfo != null) {
+          var description = rowText.replaceAll(amountInfo.raw, ' ');
+          if (timeMatch != null) {
+            if (pendingHour == 0 && pendingMinute == 0) {
+              pendingHour = int.parse(timeMatch.group(1)!);
+              pendingMinute = int.parse(timeMatch.group(2)!);
+              pendingSecond = timeMatch.group(3) != null
+                  ? int.parse(timeMatch.group(3)!)
+                  : 0;
+            }
+            description = description.replaceAll(timeMatch.group(0)!, ' ');
+          }
+          description = _collapseSpaces(description).trim();
+          if (description.isNotEmpty) {
+            pendingDescParts.add(description);
+          }
+          pendingRawParts.add(rowText);
+          emitItem(
+            date: pendingDate!,
+            hour: pendingHour,
+            minute: pendingMinute,
+            second: pendingSecond,
+            rawDescription: pendingDescParts.join(' '),
+            amountInfo: amountInfo,
+            rawLine: pendingRawParts.join(' | '),
+          );
+          clearPending();
+          continue;
+        }
+
+        if (pendingDate != null && pendingDescParts.length < 3) {
+          var description = rowText;
+          if (timeMatch != null) {
+            if (pendingHour == 0 && pendingMinute == 0) {
+              pendingHour = int.parse(timeMatch.group(1)!);
+              pendingMinute = int.parse(timeMatch.group(2)!);
+              pendingSecond = timeMatch.group(3) != null
+                  ? int.parse(timeMatch.group(3)!)
+                  : 0;
+            }
+            description = description.replaceAll(timeMatch.group(0)!, ' ');
+          }
+          description = _collapseSpaces(description).trim();
+          if (description.isNotEmpty) {
+            pendingDescParts.add(description);
+          }
+          pendingRawParts.add(rowText);
+        }
       }
     }
 
@@ -767,7 +924,7 @@ class BniPdfParser {
   ) {
     for (final line in row) {
       if (_classifyColumn(line, bounds) != _BniColumn.date) continue;
-      final parsed = _parseNamedDate(line.text);
+      final parsed = _parseAnyDate(line.text);
       if (parsed != null) return parsed;
     }
     return null;
@@ -881,9 +1038,10 @@ class BniPdfParser {
     if (match == null) return null;
     final day = int.tryParse(match.group(1)!);
     final monthKey = match.group(2)!.toLowerCase();
-    final year = int.tryParse(match.group(3)!);
+    var year = int.tryParse(match.group(3)!);
     final month = _monthMap[monthKey];
     if (day == null || month == null || year == null) return null;
+    if (year < 100) year += 2000;
     if (day < 1 || day > 31) return null;
     return (date: DateTime(year, month, day), raw: match.group(0)!);
   }
@@ -904,18 +1062,32 @@ class BniPdfParser {
   }
 
   static ({int amount, String? type})? _parsePlainAmount(String text) {
-    final trimmed = text.trim();
+    var trimmed = text.trim();
+    var isParenthesizedNegative = false;
+    if (trimmed.startsWith('(') && trimmed.endsWith(')') && trimmed.length > 2) {
+      trimmed = trimmed.substring(1, trimmed.length - 1).trim();
+      isParenthesizedNegative = true;
+    }
     final match = _plainAmountPattern.firstMatch(trimmed);
     if (match == null) return null;
-    final sign = match.group(1) ?? match.group(2);
-    final numeric = _parseRupiahInteger(match.group(3)!);
+    final prefixTag = match.group(1)?.toUpperCase();
+    final sign = match.group(2) ?? match.group(3);
+    final numeric = _parseRupiahInteger(match.group(4)!);
+    final suffixTag = match.group(5)?.toUpperCase();
     if (numeric == null) return null;
 
     String? type;
-    if (sign == '+') {
-      type = 'income';
-    } else if (sign == '-' || sign == '−' || sign == '–') {
+    if (isParenthesizedNegative ||
+        prefixTag == 'DB' ||
+        prefixTag == 'DR' ||
+        suffixTag == 'DB' ||
+        suffixTag == 'DR' ||
+        sign == '-' ||
+        sign == '−' ||
+        sign == '–') {
       type = 'expense';
+    } else if (prefixTag == 'CR' || suffixTag == 'CR' || sign == '+') {
+      type = 'income';
     }
     return (amount: numeric, type: type);
   }
